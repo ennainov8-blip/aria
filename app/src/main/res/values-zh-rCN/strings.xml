@@ -689,7 +689,7 @@
     <string name="about_update_not_published">还没有公开版本</string>
     <string name="about_update_unreachable">无法访问 GitHub, 请稍后重试</string>
     <string name="about_source">源代码</string>
-    <string name="about_source_summary">github.com/ennainov8-blip/MD3-Agent</string>
+    <string name="about_source_summary">github.com/ennainov8-blip/aria</string>
     <string name="about_license">许可证</string>
     <string name="about_license_summary">GNU GPL v3.0</string>
     <string name="about_third_party">第三方资源</string>
