@@ -1,10 +1,6 @@
 name: build
 
 on:
-  push:
-    branches:
-      - main
-      - rebrand-aria
   workflow_dispatch:
 
 permissions:
