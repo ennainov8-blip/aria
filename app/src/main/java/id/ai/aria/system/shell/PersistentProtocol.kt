@@ -34,8 +34,14 @@ object PersistentProtocol {
     fun encode(command: String, marker: String): String {
         require(marker.isNotEmpty() && marker.none { it == '\'' || it == '\n' || it == '\r' }) { "marker must be a single-quoted safe string" }
         val encoded = Base64.getEncoder().encodeToString(command.toByteArray(Charsets.UTF_8))
-        return "$BASE64_VARIABLE='$encoded'; eval \"\$(printf '%s' \"\$$BASE64_VARIABLE\" | base64 -d)\" </dev/null; " +
-            "$RC_VARIABLE=\$?; unset $BASE64_VARIABLE; printf '\\n%s %s\\n' '$marker' \"\$$RC_VARIABLE\"; unset $RC_VARIABLE\n"
+        val decode = "printf '%s' \"\$$BASE64_VARIABLE\" | base64 -d"
+        // `sh -n` checks the syntax in a separate child shell first: shells such as dash abort a
+        // non-interactive shell on an eval syntax error, which would kill the session. Commands
+        // that trip `set -e` while running still end the shell, and that is reported as death.
+        return "$BASE64_VARIABLE='$encoded'; " +
+            "if $decode | /bin/sh -n 2>/dev/null; then eval \"\$($decode)\" </dev/null; $RC_VARIABLE=\$?; " +
+            "else printf 'aria: syntax error, command not run\\n' >&2; $RC_VARIABLE=2; fi; " +
+            "unset $BASE64_VARIABLE; printf '\\n%s %s\\n' '$marker' \"\$$RC_VARIABLE\"; unset $RC_VARIABLE\n"
     }
 }
 

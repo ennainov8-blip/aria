@@ -49,7 +49,7 @@ class PersistentOutputParserTest {
     @Test
     fun `ignores bytes after the marker line`() {
         val parser = parser()
-        parser.feed(("x\n$marker 0\nextra\n").toByteArray())
+        parser.feed(("x\n\n$marker 0\nextra\n").toByteArray())
         assertTrue(parser.finished)
         assertEquals("x\n", parser.text())
     }

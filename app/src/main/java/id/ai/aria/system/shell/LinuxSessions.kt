@@ -65,9 +65,9 @@ class LinuxSessions(
         }
         val session = Session(chatId, startProcess(), now)
         while (sessions.size >= maxSessions) {
-            val eldest = sessions.entries.first()
-            eldest.value.close()
-            sessions.remove(eldest.key)
+            val stale = sessions.values.minByOrNull { it.lastUsedAt } ?: break
+            stale.close()
+            sessions.remove(stale.chatId)
         }
         sessions[chatId] = session
         return session

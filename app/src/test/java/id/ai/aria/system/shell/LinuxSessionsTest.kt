@@ -78,6 +78,7 @@ class LinuxSessionsTest {
             assertFalse(broken.timedOut)
             assertNotNull(broken.exitCode)
             assertTrue(broken.exitCode != 0)
+            assertTrue(broken.stdout.contains("syntax error"))
             val next = sessions.run("chat", "echo alive", 5_000)
             assertEquals(0, next.exitCode)
             assertEquals("alive\n", next.stdout)
@@ -168,16 +169,21 @@ class LinuxSessionsTest {
 
     @Test
     fun `the least recently used session is evicted at the limit`() = runBlocking {
-        val sessions = sessions(max = 2)
+        var now = 0L
+        val sessions = sessions(max = 2, clock = { now })
         try {
+            now = 100
             sessions.run("a", "export A=1", 5_000)
+            now = 200
             sessions.run("b", "export B=1", 5_000)
-            sessions.run("a", "echo touch", 5_000) // a is now most recent, b is the eldest
+            now = 300
+            sessions.run("a", "echo touch", 5_000) // a is now most recent, b is the least recently used
+            now = 400
             sessions.run("c", "echo c", 5_000) // evicts b
-            val b = sessions.run("b", "echo b=\${B:-none}", 5_000)
-            assertEquals("b=none\n", b.stdout)
-            val a = sessions.run("a", "echo a=\${A:-none}", 5_000)
+            val a = sessions.run("a", "echo a=\${A:-none}", 5_000) // still alive, state kept
             assertEquals("a=1\n", a.stdout)
+            val b = sessions.run("b", "echo b=\${B:-none}", 5_000) // was evicted: starts fresh
+            assertEquals("b=none\n", b.stdout)
         } finally {
             sessions.closeAll()
         }
