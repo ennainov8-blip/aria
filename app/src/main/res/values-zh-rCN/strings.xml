@@ -377,6 +377,7 @@
     <string name="chat_tool_running_command">正在运行 %1$s</string>
     <string name="chat_tool_command">命令 %1$s</string>
     <string name="settings_access">访问和权限</string>
+    <string name="settings_environment">环境</string>
     <string name="access_section_shell">命令</string>
     <string name="access_shell_hint">助手运行 shell 命令的位置.</string>
     <string name="access_mode_sandbox">应用沙盒</string>
@@ -446,6 +447,7 @@
     <string name="permission_microphone">麦克风</string>
     <string name="permission_microphone_summary">语音输入和听写</string>
     <string name="settings_access_summary">%1$s, 文件: %2$s</string>
+    <string name="settings_access_summary_files">文件: %1$s</string>
     <string name="settings_access_summary_not_assistant">未设为默认助手</string>
     <string name="settings_mcp">MCP 服务器</string>
     <string name="settings_mcp_summary_none">未连接</string>

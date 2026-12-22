@@ -45,6 +45,7 @@ import id.ai.aria.feature.settings.ChatSettingsScreen
 import id.ai.aria.feature.settings.ModelsScreen
 import id.ai.aria.feature.settings.RemindersScreen
 import id.ai.aria.feature.settings.DeviceAccessScreen
+import id.ai.aria.feature.settings.EnvironmentScreen
 import id.ai.aria.feature.settings.PhoneUsePageScreen
 import id.ai.aria.feature.settings.PhoneUseSettingsScreen
 import id.ai.aria.feature.settings.MemorySettingsScreen
@@ -140,6 +141,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                     reminders = { navController.navigate(RemindersRoute) },
                     voice = { navController.navigate(VoiceSettingsRoute) },
                     access = { navController.navigate(DeviceAccessRoute) },
+                    environment = { navController.navigate(EnvironmentRoute) },
                     notifications = { navController.navigate(NotificationSettingsRoute) },
                     assistantInvoke = { navController.navigate(AssistantInvokeRoute) },
                     phoneUse = { navController.navigate(PhoneUseRoute) },
@@ -239,6 +241,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         screen<BackupRoute>(backMotion) { BackupScreen(onBack = navController::popBackStack) }
         screen<RemindersRoute>(backMotion) { RemindersScreen(onBack = navController::popBackStack) }
         screen<DeviceAccessRoute>(backMotion) { DeviceAccessScreen(onBack = navController::popBackStack) }
+        screen<EnvironmentRoute>(backMotion) { EnvironmentScreen(onBack = navController::popBackStack) }
         screen<NotificationSettingsRoute>(backMotion) { NotificationSettingsScreen(onBack = navController::popBackStack) }
         screen<AssistantInvokeRoute>(backMotion) { AssistantInvokeSettingsScreen(onBack = navController::popBackStack) }
         screen<PhoneUseRoute>(backMotion) {

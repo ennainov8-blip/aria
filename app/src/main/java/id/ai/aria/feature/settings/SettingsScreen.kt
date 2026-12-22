@@ -68,6 +68,7 @@ data class SettingsDestinations(
     val reminders: () -> Unit,
     val voice: () -> Unit,
     val access: () -> Unit,
+    val environment: () -> Unit,
     val notifications: () -> Unit,
     val assistantInvoke: () -> Unit,
     val phoneUse: () -> Unit,
@@ -93,6 +94,7 @@ data class SettingsDestinations(
         SettingsPage.BACKUP -> backup()
         SettingsPage.PHONE_USE -> phoneUse()
         SettingsPage.ACCESS -> access()
+        SettingsPage.ENVIRONMENT -> environment()
         SettingsPage.ASSISTANT_INVOKE -> assistantInvoke()
         SettingsPage.NOTIFICATIONS -> notifications()
         SettingsPage.REMINDERS -> reminders()
@@ -192,6 +194,7 @@ private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: Too
     SettingsPage.BACKUP -> stringResource(R.string.settings_backup_summary)
     SettingsPage.PHONE_USE -> null
     SettingsPage.ACCESS -> accessSummary(settings, isAssistant)
+    SettingsPage.ENVIRONMENT -> stringResource(settings.tools.access.shell.title)
     SettingsPage.ASSISTANT_INVOKE -> null
     SettingsPage.NOTIFICATIONS -> null
     SettingsPage.REMINDERS -> remindersSummary(reminderCount)
@@ -216,7 +219,7 @@ private fun toolsSummary(settings: AppSettings, registry: ToolRegistry): String 
 @Composable
 private fun accessSummary(settings: AppSettings, isAssistant: Boolean): String =
     if (isAssistant) {
-        stringResource(R.string.settings_access_summary, stringResource(settings.tools.access.shell.title), stringResource(settings.tools.access.files.title))
+        stringResource(R.string.settings_access_summary_files, stringResource(settings.tools.access.files.title))
     } else {
         stringResource(R.string.settings_access_summary_not_assistant)
     }

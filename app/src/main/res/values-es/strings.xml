@@ -367,6 +367,7 @@
     <string name="chat_tool_running_command">Ejecutando %1$s</string>
     <string name="chat_tool_command">Comando %1$s</string>
     <string name="settings_access">Acceso y permisos</string>
+    <string name="settings_environment">Entorno</string>
     <string name="access_section_shell">Comandos</string>
     <string name="access_shell_hint">Dónde ejecuta el asistente los comandos de shell.</string>
     <string name="access_mode_sandbox">Sandbox de la app</string>
@@ -435,6 +436,7 @@
     <string name="permission_microphone">Micrófono</string>
     <string name="permission_microphone_summary">Entrada por voz y dictado</string>
     <string name="settings_access_summary">%1$s · archivos: %2$s</string>
+    <string name="settings_access_summary_files">Archivos: %1$s</string>
     <string name="settings_access_summary_not_assistant">No es el asistente predeterminado</string>
     <string name="settings_mcp">Servidores MCP</string>
     <string name="settings_mcp_summary_none">Sin conexión</string>

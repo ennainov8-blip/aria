@@ -363,6 +363,7 @@
     <string name="chat_tool_running_command">Menjalankan %1$s</string>
     <string name="chat_tool_command">Perintah %1$s</string>
     <string name="settings_access">Akses dan izin</string>
+    <string name="settings_environment">Lingkungan</string>
     <string name="access_section_shell">Perintah</string>
     <string name="access_shell_hint">Tempat asisten menjalankan perintah shell.</string>
     <string name="access_mode_sandbox">Sandbox aplikasi</string>
@@ -429,6 +430,7 @@
     <string name="permission_microphone">Mikrofon</string>
     <string name="permission_microphone_summary">Input suara dan dikte</string>
     <string name="settings_access_summary">%1$s · file: %2$s</string>
+    <string name="settings_access_summary_files">File: %1$s</string>
     <string name="settings_access_summary_not_assistant">Belum menjadi asisten default</string>
     <string name="settings_mcp">Server MCP</string>
     <string name="settings_mcp_summary_none">Tidak terhubung</string>

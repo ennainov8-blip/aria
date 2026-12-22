@@ -65,7 +65,12 @@ val SETTINGS_ITEMS: List<SettingsItem> = listOf(
     SettingsItem(SettingsPage.ACCESS, R.string.permission_notifications, R.string.access_section_permissions),
     SettingsItem(SettingsPage.ACCESS, R.string.permission_background_work, R.string.access_section_permissions),
     SettingsItem(SettingsPage.ACCESS, R.string.permission_phone_control, R.string.access_section_permissions),
-    SettingsItem(SettingsPage.ACCESS, R.string.access_section_shell),
+    SettingsItem(SettingsPage.ENVIRONMENT, R.string.access_section_shell),
+    SettingsItem(SettingsPage.ENVIRONMENT, R.string.access_mode_sandbox, R.string.access_section_shell),
+    SettingsItem(SettingsPage.ENVIRONMENT, R.string.access_mode_linux, R.string.access_section_shell),
+    SettingsItem(SettingsPage.ENVIRONMENT, R.string.access_mode_termux, R.string.access_section_shell),
+    SettingsItem(SettingsPage.ENVIRONMENT, R.string.access_mode_shizuku, R.string.access_section_shell),
+    SettingsItem(SettingsPage.ENVIRONMENT, R.string.access_mode_root, R.string.access_section_shell),
     SettingsItem(SettingsPage.ACCESS, R.string.access_section_files),
 
     SettingsItem(SettingsPage.ASSISTANT_INVOKE, R.string.assistant_invoke_layout, R.string.assistant_invoke_section_look),
