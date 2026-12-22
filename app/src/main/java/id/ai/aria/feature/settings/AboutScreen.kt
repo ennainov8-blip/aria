@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +30,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -121,9 +119,9 @@ private fun AppIdentity(onSecret: () -> Unit, modifier: Modifier = Modifier) {
                 }
                 .clickable(interactionSource = null, indication = null, onClick = taps::tap)
                 .size(LOGO_SIZE)
-                .clip(RoundedCornerShape(LOGO_CORNER_PERCENT))
-                .background(colorResource(R.color.ic_launcher_background)),
+                .clip(RoundedCornerShape(LOGO_CORNER_PERCENT)),
         ) {
+            Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.requiredSize(LOGO_SIZE * ADAPTIVE_BLEED))
             Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(LOGO_SIZE * ADAPTIVE_BLEED))
         }
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMediumEmphasized)
