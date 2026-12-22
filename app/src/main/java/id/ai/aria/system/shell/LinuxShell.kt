@@ -15,10 +15,15 @@ class LinuxShell(private val context: Context, private val workspace: File) : Sh
     private val rootfs = File(base, "rootfs")
     private val installedMarker = File(base, ".installed")
     private val tempDir = File(context.cacheDir, "proot")
+    private val sessions = LinuxSessions(::startSessionProcess)
 
     fun status(): AccessStatus = if (installedMarker.exists()) AccessStatus.READY else AccessStatus.NOT_INSTALLED
 
+    /** A [Shell] that runs every command in the persistent session of [chatId]. */
+    fun session(chatId: String): Shell = LinuxSessionShell(sessions, chatId)
+
     suspend fun install() = withContext(Dispatchers.IO) {
+        sessions.closeAll()
         base.mkdirs()
         rootfs.deleteRecursively()
         rootfs.mkdirs()
@@ -38,36 +43,58 @@ class LinuxShell(private val context: Context, private val workspace: File) : Sh
     }
 
     suspend fun remove() = withContext(Dispatchers.IO) {
+        sessions.closeAll()
         installedMarker.delete()
         base.deleteRecursively()
     }
 
     override suspend fun run(command: String, timeoutMs: Long): ShellResult {
-        check(status() == AccessStatus.READY) { "Linux environment is not installed. Install it in Device access settings" }
+        check(status() == AccessStatus.READY) { NOT_INSTALLED }
         return runInterruptible(Dispatchers.IO) {
             workspace.mkdirs()
             tempDir.mkdirs()
-            val libs = context.applicationInfo.nativeLibraryDir
             ProcessRunner.run(
-                listOf(
-                    "$libs/libproot.so", "--kill-on-exit", "--link2symlink", "-0",
-                    "-r", rootfs.path,
-                    "-b", "/dev", "-b", "/proc", "-b", "/sys",
-                    "-b", "${workspace.path}:$GUEST_WORKSPACE",
-                    "-w", GUEST_WORKSPACE,
-                    "/usr/bin/env", "-i",
-                    "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8", "TMPDIR=/tmp",
-                    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                    "/bin/sh", "-c", command,
-                ),
+                prootCommand(listOf("/bin/sh", "-c", command)),
                 timeoutMs,
-                environment = mapOf(
-                    "PROOT_LOADER" to "$libs/libproot-loader.so",
-                    "PROOT_TMP_DIR" to tempDir.path,
-                    "LD_LIBRARY_PATH" to libs,
-                ),
+                environment = prootEnvironment(),
             )
         }
+    }
+
+    /** Starts a live proot + `/bin/sh` process that reads commands from its stdin. */
+    private fun startSessionProcess(): Process {
+        check(status() == AccessStatus.READY) { NOT_INSTALLED }
+        workspace.mkdirs()
+        tempDir.mkdirs()
+        return ProcessBuilder(prootCommand(listOf("/bin/sh")))
+            .apply {
+                environment().putAll(prootEnvironment())
+                redirectErrorStream(true)
+            }
+            .start()
+    }
+
+    private fun prootCommand(shell: List<String>): List<String> {
+        val libs = context.applicationInfo.nativeLibraryDir
+        return listOf(
+            "$libs/libproot.so", "--kill-on-exit", "--link2symlink", "-0",
+            "-r", rootfs.path,
+            "-b", "/dev", "-b", "/proc", "-b", "/sys",
+            "-b", "${workspace.path}:$GUEST_WORKSPACE",
+            "-w", GUEST_WORKSPACE,
+            "/usr/bin/env", "-i",
+            "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8", "TMPDIR=/tmp",
+            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        ) + shell
+    }
+
+    private fun prootEnvironment(): Map<String, String> {
+        val libs = context.applicationInfo.nativeLibraryDir
+        return mapOf(
+            "PROOT_LOADER" to "$libs/libproot-loader.so",
+            "PROOT_TMP_DIR" to tempDir.path,
+            "LD_LIBRARY_PATH" to libs,
+        )
     }
 
     private fun download(target: File) {
@@ -94,5 +121,6 @@ class LinuxShell(private val context: Context, private val workspace: File) : Sh
         const val ROOTFS_SHA256 = "d5b86450b26f7c28fd3a9384615e5b7054d1fb16addcabd8444478598dfb7672"
         const val NETWORK_TIMEOUT_MS = 30_000
         const val EXTRACT_TIMEOUT_MS = 180_000L
+        const val NOT_INSTALLED = "Linux environment is not installed. Install it in Environment settings"
     }
 }
