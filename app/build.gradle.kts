@@ -39,6 +39,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the release build: id.ai.aria.debug, signed with the debug key.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
