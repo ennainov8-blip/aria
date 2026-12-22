@@ -14,11 +14,11 @@ val signingProperties = Properties().apply {
 }
 
 android {
-    namespace = "dev.huecoder.md3agent"
+    namespace = "id.ai.aria"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.huecoder.md3agent"
+        applicationId = "id.ai.aria"
         minSdk = 29
         targetSdk = 36
         versionCode = 15

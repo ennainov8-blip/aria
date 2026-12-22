@@ -1,0 +1,31 @@
+package id.ai.aria.data.settings
+
+data class SearchPreset(val name: String, val template: CustomSearch) {
+    fun applyTo(current: CustomSearch): CustomSearch = template.copy(apiKey = current.apiKey)
+}
+
+object SearchPresets {
+    val EXA = SearchPreset(
+        name = "Exa",
+        template = CustomSearch(
+            url = "https://api.exa.ai/search",
+            method = SearchMethod.POST,
+            headers = listOf(HeaderEntry("x-api-key", CustomSearch.KEY_PLACEHOLDER)),
+            body = """{"query": "${CustomSearch.QUERY_PLACEHOLDER}", "numResults": ${CustomSearch.COUNT_PLACEHOLDER}, "type": "auto", "contents": {"highlights": true}}""",
+            snippetFields = "highlights,text",
+        ),
+    )
+
+    val KEENABLE = SearchPreset(
+        name = "Keenable",
+        template = CustomSearch(
+            url = "https://api.keenable.ai/v1/search/public",
+            method = SearchMethod.POST,
+            headers = listOf(HeaderEntry("X-Keenable-Title", "Aria")),
+            body = """{"query": "${CustomSearch.QUERY_PLACEHOLDER}", "max_results": ${CustomSearch.COUNT_PLACEHOLDER}}""",
+            snippetFields = "snippet,description",
+        ),
+    )
+
+    val all = listOf(EXA, KEENABLE)
+}

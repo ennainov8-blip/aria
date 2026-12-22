@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MD3Agent"
+rootProject.name = "Aria"
 include(":app")

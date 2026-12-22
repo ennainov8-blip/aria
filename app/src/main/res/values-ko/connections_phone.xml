@@ -177,8 +177,8 @@
     <string name="chat_tool_diagram">다이어그램 %1$s</string>
     <string name="tools_show_diagram_title">다이어그램 표시</string>
     <string name="tools_show_diagram_summary">블록과 화살표로 계획이나 절차를 그려요.</string>
-    <string name="phone_control_label">MD3 Agent 휴대전화 제어</string>
-    <string name="phone_control_description">요청하면 MD3 Agent 어시스턴트가 화면을 읽고 대신 누르거나 입력하거나 스크롤할 수 있어요. 도구 설정에서 미리 허용하지 않는 한 동작할 때마다 승인을 요청해요. 화면 정보는 직접 선택한 모델에 보내는 경우를 제외하고 휴대전화 밖으로 전송되지 않아요.</string>
+    <string name="phone_control_label">Aria 휴대전화 제어</string>
+    <string name="phone_control_description">요청하면 Aria 어시스턴트가 화면을 읽고 대신 누르거나 입력하거나 스크롤할 수 있어요. 도구 설정에서 미리 허용하지 않는 한 동작할 때마다 승인을 요청해요. 화면 정보는 직접 선택한 모델에 보내는 경우를 제외하고 휴대전화 밖으로 전송되지 않아요.</string>
     <string name="permission_phone_control">휴대전화 제어</string>
     <string name="permission_phone_control_summary">어시스턴트가 화면을 읽고 대신 누를 수 있게 해 주는 접근성 서비스예요.</string>
     <string name="tools_category_phone">휴대전화 제어</string>
