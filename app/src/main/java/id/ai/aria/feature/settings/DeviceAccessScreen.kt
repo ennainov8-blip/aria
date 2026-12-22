@@ -23,27 +23,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -51,22 +46,17 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Touch_app
-import com.composables.icons.materialsymbols.rounded.Adb
 import com.composables.icons.materialsymbols.rounded.Assistant
 import com.composables.icons.materialsymbols.rounded.Battery_android_full
-import com.composables.icons.materialsymbols.rounded.Content_copy
 import com.composables.icons.materialsymbols.rounded.Folder
 import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.rounded.Notifications
 import com.composables.icons.materialsymbols.rounded.Shield_lock
-import com.composables.icons.materialsymbols.rounded.Smartphone
 import com.composables.icons.materialsymbols.rounded.Storage
-import com.composables.icons.materialsymbols.rounded.Terminal
 import com.composables.icons.materialsymbols.roundedfilled.Check_circle
 import id.ai.aria.R
 import id.ai.aria.assistant.AssistantRole
 import id.ai.aria.data.settings.FileScope
-import id.ai.aria.data.settings.ShellMode
 import id.ai.aria.system.control.PhoneControlService
 import id.ai.aria.system.shell.AccessStatus
 import id.ai.aria.system.shell.TermuxShell
@@ -74,32 +64,25 @@ import id.ai.aria.ui.components.FoldableHeader
 import id.ai.aria.ui.components.SectionFolds
 import id.ai.aria.ui.components.SettingsScaffold
 import id.ai.aria.ui.components.appViewModel
-import id.ai.aria.ui.components.copyText
 import id.ai.aria.ui.components.rememberSectionFolds
-import kotlinx.coroutines.launch
 
 @Composable
 fun DeviceAccessScreen(onBack: () -> Unit) {
     val viewModel = appViewModel { DeviceAccessViewModel(it.appContext, it.settings, it.shellAccess, it.deviceFiles, it.phoneControl, it.health) }
-    val shellMode by viewModel.shellMode.collectAsStateWithLifecycle()
     val fileScope by viewModel.fileScope.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val checkingRoot by viewModel.checkingRoot.collectAsStateWithLifecycle()
-    val installingLinux by viewModel.installingLinux.collectAsStateWithLifecycle()
-    val linuxError by viewModel.linuxError.collectAsStateWithLifecycle()
-    val actionFor = rememberPermissionActions(refresh = viewModel::refresh, requestShizuku = viewModel::requestShizukuPermission, checkRoot = viewModel::checkRoot, installLinux = viewModel::installLinux)
+    val actionFor = rememberPermissionActions(refresh = viewModel::refresh, checkRoot = viewModel::checkRoot)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
     val folds = rememberSectionFolds(*AccessSection.entries.map { it.name }.toTypedArray())
 
     SettingsScaffold(stringResource(R.string.settings_access), onBack) { padding ->
-        val shell = shellMode ?: return@SettingsScaffold
         val files = fileScope ?: return@SettingsScaffold
         DeviceAccessContent(
-            state = AccessState(shell, files, permissions, checkingRoot, installingLinux, linuxError),
+            state = AccessState(files, permissions, checkingRoot),
             folds = folds,
             actionFor = actionFor,
-            onSelectShell = viewModel::selectShell,
             onSelectFiles = viewModel::selectFiles,
             padding = padding,
         )
@@ -158,17 +141,14 @@ internal fun rememberPermissionActions(
 }
 
 internal data class AccessState(
-    val shell: ShellMode,
     val files: FileScope,
     val statuses: Map<DevicePermission, AccessStatus>,
     val checkingRoot: Boolean,
-    val installingLinux: Boolean = false,
-    val linuxError: String? = null,
 ) {
     fun statusOf(permission: DevicePermission?): AccessStatus = permission?.let { statuses[it] } ?: AccessStatus.READY
 }
 
-internal enum class AccessSection { PERMISSIONS, COMMANDS, FILES }
+internal enum class AccessSection { PERMISSIONS, FILES }
 
 private class SystemPermission(val permission: DevicePermission, val presentation: Presentation)
 
@@ -185,7 +165,6 @@ internal fun DeviceAccessContent(
     state: AccessState,
     folds: SectionFolds,
     actionFor: (DevicePermission, AccessStatus) -> PermissionAction?,
-    onSelectShell: (ShellMode) -> Unit,
     onSelectFiles: (FileScope) -> Unit,
     padding: PaddingValues,
 ) {
@@ -218,49 +197,6 @@ internal fun DeviceAccessContent(
                         modifier = Modifier.animateItem(),
                     )
                 }
-            }
-        }
-
-        val commandsOpen = folds.isOpen(AccessSection.COMMANDS.name)
-        item(key = "header-commands") {
-            FoldableHeader(
-                title = stringResource(R.string.access_section_shell),
-                expanded = commandsOpen,
-                onToggle = { folds.toggle(AccessSection.COMMANDS.name) },
-                summary = stringResource(state.shell.title),
-                modifier = Modifier.animateItem(),
-            )
-        }
-        if (commandsOpen) {
-            item(key = "caption-commands") { SectionCaption(R.string.access_shell_hint, Modifier.animateItem()) }
-            ShellMode.entries.forEachIndexed { index, mode ->
-                item(key = "shell-${mode.name}") {
-                    val needed = mode.requiredPermission()
-                    val status = state.statusOf(needed)
-                    ChoiceCard(
-                        presentation = mode.presentation,
-                        selected = state.shell == mode,
-                        status = status.takeIf { needed != null },
-                        action = needed?.let { actionFor(it, status) },
-                        isBusy = (needed == DevicePermission.ROOT && state.checkingRoot) || (needed == DevicePermission.LINUX && state.installingLinux),
-                        shape = ListItemDefaults.segmentedShapes(index, ShellMode.entries.size).shape,
-                        onSelect = { onSelectShell(mode) },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
-            state.linuxError?.let { error ->
-                item(key = "linux-error") {
-                    Text(
-                        stringResource(R.string.access_linux_failed, error),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp).animateItem(),
-                    )
-                }
-            }
-            if (state.shell == ShellMode.TERMUX && state.statusOf(DevicePermission.TERMUX) == AccessStatus.READY) {
-                item(key = "termux-note") { TermuxNote(Modifier.padding(top = 12.dp).animateItem()) }
             }
         }
 
@@ -298,10 +234,10 @@ internal fun DeviceAccessContent(
 
 internal data class PermissionAction(@StringRes val label: Int, val onClick: () -> Unit)
 
-private data class Presentation(@StringRes val title: Int, @StringRes val summary: Int, val icon: ImageVector)
+internal data class Presentation(@StringRes val title: Int, @StringRes val summary: Int, val icon: ImageVector)
 
 @Composable
-private fun SectionCaption(@StringRes text: Int, modifier: Modifier = Modifier) {
+internal fun SectionCaption(@StringRes text: Int, modifier: Modifier = Modifier) {
     Text(
         stringResource(text),
         style = MaterialTheme.typography.bodyMedium,
@@ -356,7 +292,7 @@ private fun PermissionHint(@StringRes text: Int) {
 }
 
 @Composable
-private fun ChoiceCard(
+internal fun ChoiceCard(
     presentation: Presentation,
     selected: Boolean,
     status: AccessStatus?,
@@ -404,29 +340,6 @@ private fun StatusLabel(status: AccessStatus) {
 }
 
 @Composable
-private fun TermuxNote(modifier: Modifier = Modifier) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.access_setup_termux_ready), style = MaterialTheme.typography.bodyMedium)
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
-                    Text(
-                        TermuxShell.ENABLE_EXTERNAL_APPS,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-                    )
-                    IconButton(onClick = { scope.launch { clipboard.copyText(TermuxShell.ENABLE_EXTERNAL_APPS) } }) {
-                        Icon(MaterialSymbols.Rounded.Content_copy, contentDescription = stringResource(R.string.chat_copy))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun AccessStatus.color() = when (this) {
     AccessStatus.READY -> MaterialTheme.colorScheme.primary
     AccessStatus.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -443,19 +356,6 @@ private val AccessStatus.label: Int
         AccessStatus.NEEDS_PERMISSION -> R.string.access_status_needs_permission
         AccessStatus.UNAVAILABLE -> R.string.access_status_unavailable
     }
-
-private val ShellMode.presentation: Presentation
-    get() = when (this) {
-        ShellMode.SANDBOX -> Presentation(R.string.access_mode_sandbox, R.string.access_mode_sandbox_summary, MaterialSymbols.Rounded.Smartphone)
-        ShellMode.LINUX -> Presentation(R.string.access_mode_linux, R.string.access_mode_linux_summary, MaterialSymbols.Rounded.Terminal)
-        ShellMode.TERMUX -> Presentation(R.string.access_mode_termux, R.string.access_mode_termux_summary, MaterialSymbols.Rounded.Terminal)
-        ShellMode.SHIZUKU -> Presentation(R.string.access_mode_shizuku, R.string.access_mode_shizuku_summary, MaterialSymbols.Rounded.Adb)
-        ShellMode.ROOT -> Presentation(R.string.access_mode_root, R.string.access_shell_root_summary, MaterialSymbols.Rounded.Shield_lock)
-    }
-
-@get:StringRes
-internal val ShellMode.title: Int
-    get() = presentation.title
 
 private val FileScope.presentation: Presentation
     get() = when (this) {

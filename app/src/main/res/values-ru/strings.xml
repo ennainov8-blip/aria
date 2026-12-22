@@ -371,6 +371,7 @@
     <string name="chat_tool_running_command">Выполняю %1$s</string>
     <string name="chat_tool_command">Команда %1$s</string>
     <string name="settings_access">Доступ и разрешения</string>
+    <string name="settings_environment">Окружение</string>
     <string name="access_section_shell">Команды</string>
     <string name="access_shell_hint">Где ассистент запускает shell-команды.</string>
     <string name="access_mode_sandbox">Песочница приложения</string>
@@ -440,6 +441,7 @@
     <string name="permission_microphone">Микрофон</string>
     <string name="permission_microphone_summary">Голосовой ввод и диктовка</string>
     <string name="settings_access_summary">%1$s · файлы: %2$s</string>
+    <string name="settings_access_summary_files">Файлы: %1$s</string>
     <string name="settings_access_summary_not_assistant">Не назначен ассистентом по умолчанию</string>
     <string name="settings_mcp">MCP-серверы</string>
     <string name="settings_mcp_summary_none">Не подключены</string>

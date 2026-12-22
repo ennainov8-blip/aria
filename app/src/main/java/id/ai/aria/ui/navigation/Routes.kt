@@ -73,6 +73,9 @@ data object PhoneUseRoute
 data object DeviceAccessRoute
 
 @Serializable
+data object EnvironmentRoute
+
+@Serializable
 data object NotificationSettingsRoute
 
 @Serializable

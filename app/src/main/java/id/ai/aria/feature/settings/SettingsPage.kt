@@ -20,6 +20,7 @@ import com.composables.icons.materialsymbols.rounded.Notifications_active
 import com.composables.icons.materialsymbols.rounded.Palette
 import com.composables.icons.materialsymbols.rounded.Settings_backup_restore
 import com.composables.icons.materialsymbols.rounded.Shield_person
+import com.composables.icons.materialsymbols.rounded.Terminal
 import com.composables.icons.materialsymbols.rounded.Touch_app
 import com.composables.icons.materialsymbols.rounded.Tune
 import id.ai.aria.R
@@ -52,6 +53,7 @@ enum class SettingsPage(
     MCP(MaterialSymbols.Rounded.Extension, R.string.settings_mcp, SettingsSection.CAPABILITIES, { it.mcp }),
     PHONE_USE(MaterialSymbols.Rounded.Touch_app, R.string.settings_phone_use, SettingsSection.CAPABILITIES, { it.phoneControl }),
     ACCESS(MaterialSymbols.Rounded.Shield_person, R.string.settings_access, SettingsSection.CAPABILITIES, { it.shellAndFiles }),
+    ENVIRONMENT(MaterialSymbols.Rounded.Terminal, R.string.settings_environment, SettingsSection.CAPABILITIES, { it.shellAndFiles }),
     ASSISTANT_INVOKE(MaterialSymbols.Rounded.Auto_awesome, R.string.settings_assistant_invoke, SettingsSection.SYSTEM),
     NOTIFICATIONS(MaterialSymbols.Rounded.Notification_settings, R.string.settings_notifications, SettingsSection.SYSTEM),
     REMINDERS(MaterialSymbols.Rounded.Notifications_active, R.string.settings_reminders, SettingsSection.SYSTEM),

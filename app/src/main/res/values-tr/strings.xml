@@ -365,6 +365,7 @@
     <string name="chat_tool_running_command">Çalıştırılıyor: %1$s</string>
     <string name="chat_tool_command">Komut: %1$s</string>
     <string name="settings_access">Erişim ve izinler</string>
+    <string name="settings_environment">Ortam</string>
     <string name="access_section_shell">Komutlar</string>
     <string name="access_shell_hint">Asistanın kabuk komutlarını çalıştırdığı yer.</string>
     <string name="access_mode_sandbox">Uygulama sanal alanı</string>
@@ -432,6 +433,7 @@
     <string name="permission_microphone">Mikrofon</string>
     <string name="permission_microphone_summary">Sesli giriş ve dikte</string>
     <string name="settings_access_summary">%1$s · dosyalar: %2$s</string>
+    <string name="settings_access_summary_files">Dosyalar: %1$s</string>
     <string name="settings_access_summary_not_assistant">Varsayılan asistan olarak ayarlanmadı</string>
     <string name="settings_mcp">MCP sunucuları</string>
     <string name="settings_mcp_summary_none">Bağlı değil</string>

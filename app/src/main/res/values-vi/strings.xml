@@ -363,6 +363,7 @@
     <string name="chat_tool_running_command">Đang chạy %1$s</string>
     <string name="chat_tool_command">Lệnh %1$s</string>
     <string name="settings_access">Quyền truy cập và quyền</string>
+    <string name="settings_environment">Môi trường</string>
     <string name="access_section_shell">Lệnh</string>
     <string name="access_shell_hint">Nơi trợ lý chạy các lệnh shell.</string>
     <string name="access_mode_sandbox">Sandbox của ứng dụng</string>
@@ -429,6 +430,7 @@
     <string name="permission_microphone">Micrô</string>
     <string name="permission_microphone_summary">Nhập bằng giọng nói và đọc chính tả</string>
     <string name="settings_access_summary">%1$s · tệp: %2$s</string>
+    <string name="settings_access_summary_files">Tệp: %1$s</string>
     <string name="settings_access_summary_not_assistant">Chưa đặt làm trợ lý mặc định</string>
     <string name="settings_mcp">Máy chủ MCP</string>
     <string name="settings_mcp_summary_none">Chưa kết nối</string>
