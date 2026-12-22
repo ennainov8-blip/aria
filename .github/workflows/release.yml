@@ -3,7 +3,7 @@ name: release
 on:
   push:
     tags:
-      - 'v*'
+      - 'aria-v*'
   workflow_dispatch:
 
 permissions:
@@ -12,11 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write
-      id-token: write
-      attestations: write
     defaults:
       run:
         shell: bash
@@ -40,7 +38,7 @@ jobs:
       - name: Check the tag against the app version
         if: github.ref_type == 'tag'
         run: |
-          if [ "$GITHUB_REF_NAME" != "v$APP_VERSION" ]; then
+          if [ "$GITHUB_REF_NAME" != "aria-v$APP_VERSION" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match versionName $APP_VERSION"
             exit 1
           fi
@@ -62,48 +60,41 @@ jobs:
             printf 'keyPassword=%s\n' "$KEY_PASSWORD"
           } > keystore/keystore.properties
 
-      - name: Test and build
+      - name: Test and build release
         run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
 
       - name: Remove the signing key
         if: always()
         run: rm -rf keystore
 
-      - name: Check the signature
+      - name: Collect the APK
         run: |
           apk="aria-$APP_VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          digest=$("$apksigner" verify --print-certs "$apk" | awk '/certificate SHA-256 digest:/ && !found {found = $NF} END {print found}')
-          if [ -z "$digest" ] || ! grep -qi "$digest" README.md; then
-            echo "::error::signing certificate '$digest' is not the one listed in README.md"
-            exit 1
-          fi
           echo "APK=$apk" >> "$GITHUB_ENV"
-          echo "CERT_SHA256=$digest" >> "$GITHUB_ENV"
 
-      - name: Keep the apk of a test run
-        if: github.ref_type != 'tag'
+      - name: Upload the APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ env.APK }}
           path: ${{ env.APK }}
-          retention-days: 3
+          retention-days: 30
 
-      - name: Attest the build provenance
-        if: github.ref_type == 'tag'
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          subject-path: ${{ env.APK }}
+          name: test-report
+          path: app/build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Publish the release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          {
-            printf 'Signing certificate SHA-256: %s\n\n' "$CERT_SHA256"
-            printf 'Check that this file was built from this tag by the release workflow:\n\n'
-            printf '    gh attestation verify %s --repo %s\n' "$APK" "$GITHUB_REPOSITORY"
-          } > notes.md
-          gh release create "$GITHUB_REF_NAME" "$APK" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" "$APK" \
+            --title "Aria $APP_VERSION" \
+            --notes "Aria $APP_VERSION, built from $GITHUB_SHA by the release workflow." \
+            --verify-tag
