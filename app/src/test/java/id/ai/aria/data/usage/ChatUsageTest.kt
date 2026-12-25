@@ -39,7 +39,7 @@ class ChatUsageTest {
         assertEquals(20_000L, usage.input)
         assertEquals(738L, usage.output)
         assertEquals(12_800L, usage.cached)
-        assertEquals(6, usage.replies)
+        assertEquals(5, usage.replies)
         assertEquals(20_738L, usage.total)
         assertEquals(64, usage.cachePercent)
     }
@@ -50,6 +50,7 @@ class ChatUsageTest {
             row(prompt = null, completion = null),
             row(prompt = 900, completion = 10),
             row(role = MessageRole.TOOL, prompt = 100, completion = 100),
+            row(role = MessageRole.USER, prompt = 100, completion = 10),
         )
 
         val usage = ChatUsage.of(messages)
