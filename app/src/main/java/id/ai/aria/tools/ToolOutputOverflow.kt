@@ -39,7 +39,9 @@ class ToolOutputOverflow(
 
     companion object {
         const val DIRECTORY = ".tool-output"
-        private const val DEFAULT_MAX_CHARS = 30_000
+
+        /** Compact by default, like zerolang's compact JSON: the full output goes to a file. */
+        const val DEFAULT_MAX_CHARS = 12_000
         private const val DEFAULT_KEPT_FILES = 20
         private const val HEAD_SHARE = 4
         private const val SHARE_TOTAL = 5

@@ -62,7 +62,7 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
         val mode = settings.access.shell
         if (mode == ShellMode.LINUX && !stateless && !background) {
             val result = access.linux.session(context.chatId).run(command, waitSeconds * MS_PER_SECOND)
-            return ToolOutcome(result.describe(waitSeconds), isError = result.exitCode == null)
+            return ToolOutcome(result.describe(waitSeconds, clip = Int.MAX_VALUE), isError = result.exitCode == null)
         }
         val commands = context.commands ?: return ToolOutcome.error("Background commands are unavailable here")
         val waitMs = if (background) 0L else waitSeconds * MS_PER_SECOND
@@ -73,7 +73,7 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
         }
         return when (val outcome = commands.run(context.chatId, command, access.shell(mode), waitMs)) {
             is BackgroundCommands.Outcome.Finished -> ToolOutcome(
-                outcome.result.describe(waitSeconds) + if (oneShotNote.isEmpty()) "" else "\n$oneShotNote",
+                outcome.result.describe(waitSeconds, clip = Int.MAX_VALUE) + if (oneShotNote.isEmpty()) "" else "\n$oneShotNote",
                 isError = outcome.result.exitCode == null,
             )
             is BackgroundCommands.Outcome.Detached -> ToolOutcome(
