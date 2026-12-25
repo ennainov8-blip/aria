@@ -43,8 +43,8 @@ class ToolOutputOverflowTest {
 
             val bounded = overflow(dir).bound(call(), ToolOutcome(full))
 
-            assertTrue(bounded.content.startsWith(full.take(9_000)))
-            assertTrue(bounded.content.endsWith(full.takeLast(3_000)))
+            assertTrue(bounded.content.startsWith(full.take(9_600)))
+            assertTrue(bounded.content.endsWith(full.takeLast(2_400)))
             assertTrue(bounded.content.contains("saved in"))
             assertTrue(bounded.content.contains("${full.length} characters"))
             val saved = dir.listFiles().orEmpty().single()
