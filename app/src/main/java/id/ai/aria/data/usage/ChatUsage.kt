@@ -1,6 +1,7 @@
 package id.ai.aria.data.usage
 
 import id.ai.aria.data.db.MessageEntity
+import id.ai.aria.data.db.MessageRole
 import kotlin.math.roundToInt
 
 /**
@@ -30,6 +31,7 @@ data class ChatUsage(
             var hasPrice = false
             var replies = 0
             for (message in messages) {
+                if (message.role != MessageRole.ASSISTANT && message.role != MessageRole.COMPACTION) continue
                 val prompt = message.promptTokens ?: continue
                 val completion = message.completionTokens ?: continue
                 input += prompt
