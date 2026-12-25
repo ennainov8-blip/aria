@@ -153,8 +153,8 @@ class ContextDietTest {
         assertTrue(older.contains("older tool result compacted"))
         assertTrue(older.contains("originally 5000 characters"))
         assertTrue(older.length < 5_000)
-        // Short results under the stale limit are not touched.
-        val short = ContextDiet.diet(toolHistory(30) { it == 7 })
+        // Short results under the stale limit are not touched: every tool is long except index 7.
+        val short = ContextDiet.diet(toolHistory(30) { it != 7 })
         assertEquals("pendek", short.filter { it.role == MessageRole.TOOL }[7].content)
     }
 
