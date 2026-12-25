@@ -251,7 +251,7 @@
     <string name="chat_context_replies">Phản hồi</string>
     <string name="chat_context_tool_calls">Lệnh gọi công cụ</string>
     <string name="chat_context_images">Hình ảnh</string>
-    <string name="chat_context_estimate">Tổng số là chính xác, các phần được ước tính theo độ dài văn bản</string>
+    <string name="chat_context_estimate">Tổng số là chính xác, các phần được ước tính theo kích thước nội dung</string>
     <string name="chat_message_show_more">Xem thêm</string>
     <string name="chat_message_show_less">Thu gọn</string>
     <string name="chat_context_limit_change">Đổi kích thước cửa sổ</string>
@@ -1198,6 +1198,8 @@
     <string name="chat_compact_failed">Không thể nén: %1$s</string>
     <string name="slash_compact_description">Tóm tắt cuộc trò chuyện để giải phóng ngữ cảnh</string>
     <string name="chat_settings_compact_suggest">Gợi ý nén từ</string>
+    <string name="chat_settings_auto_compact">Tự động nén</string>
+    <string name="chat_settings_auto_compact_summary">Nén cuộc trò chuyện khi đạt 85% cửa sổ ngữ cảnh</string>
     <string name="chat_compact_suggest_off">Tắt</string>
     <string name="lightbox_show_in_chat">Xem trong chat</string>
     <string name="slash_revert_description">Quay lại tin nhắn trước</string>

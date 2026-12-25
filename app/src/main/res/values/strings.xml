@@ -271,7 +271,7 @@
     <string name="chat_context_replies">Replies</string>
     <string name="chat_context_tool_calls">Tool calls</string>
     <string name="chat_context_images">Images</string>
-    <string name="chat_context_estimate">The total is exact, the shares are estimated by text size</string>
+    <string name="chat_context_estimate">The total is exact, the shares are estimated from content size</string>
     <string name="chat_message_show_more">Show more</string>
     <string name="chat_message_show_less">Show less</string>
     <string name="chat_context_limit_change">Change window size</string>
@@ -1248,6 +1248,8 @@
     <string name="chat_compact_failed">Couldn\'t compact: %1$s</string>
     <string name="slash_compact_description">Summarize the chat to free up context</string>
     <string name="chat_settings_compact_suggest">Suggest compacting at</string>
+    <string name="chat_settings_auto_compact">Auto compact</string>
+    <string name="chat_settings_auto_compact_summary">Compacts the chat when it reaches 85% of the context window</string>
     <string name="chat_compact_suggest_off">Off</string>
     <string name="lightbox_show_in_chat">Show in chat</string>
     <string name="slash_revert_description">Go back to an earlier message</string>

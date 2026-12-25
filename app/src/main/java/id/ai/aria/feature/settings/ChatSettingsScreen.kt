@@ -130,6 +130,16 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                 }
                 card { shape ->
                     SwitchCard(
+                        icon = MaterialSymbols.Rounded.Compress,
+                        title = stringResource(R.string.chat_settings_auto_compact),
+                        summary = stringResource(R.string.chat_settings_auto_compact_summary),
+                        checked = current.chat.autoCompact,
+                        onCheckedChange = { value -> viewModel.updateChat { it.copy(autoCompact = value) } },
+                        shape = shape,
+                    )
+                }
+                card { shape ->
+                    SwitchCard(
                         icon = MaterialSymbols.Rounded.Auto_awesome,
                         title = stringResource(R.string.chat_settings_auto_title),
                         checked = current.chat.autoTitle,

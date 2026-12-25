@@ -253,7 +253,7 @@
     <string name="chat_context_replies">Ответы</string>
     <string name="chat_context_tool_calls">Вызовы инструментов</string>
     <string name="chat_context_images">Изображения</string>
-    <string name="chat_context_estimate">Сумма точная, доли оценены по размеру текста</string>
+    <string name="chat_context_estimate">Сумма точная, доли оценены по размеру содержимого</string>
     <string name="chat_message_show_more">Показать полностью</string>
     <string name="chat_message_show_less">Свернуть</string>
     <string name="chat_context_limit_change">Изменить размер окна</string>
@@ -1250,6 +1250,8 @@
     <string name="chat_compact_failed">Не удалось сжать: %1$s</string>
     <string name="slash_compact_description">Сжать чат, чтобы освободить контекст</string>
     <string name="chat_settings_compact_suggest">Предлагать сжатие от</string>
+    <string name="chat_settings_auto_compact">Автосжатие</string>
+    <string name="chat_settings_auto_compact_summary">Сжимает чат при достижении 85 % окна контекста</string>
     <string name="chat_compact_suggest_off">Выкл.</string>
     <string name="lightbox_show_in_chat">Показать в чате</string>
     <string name="slash_revert_description">Вернуться к прошлому сообщению</string>

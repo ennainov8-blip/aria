@@ -18,6 +18,7 @@ data class ChatSettings(
     val typing: TypingStyle = TypingStyle(),
     val contextWindows: Map<String, Int> = emptyMap(),
     val compactSuggestAt: Int = DEFAULT_COMPACT_SUGGEST,
+    val autoCompact: Boolean = true,
 ) {
     fun contextWindow(selection: ModelSelection): Int? = contextWindows[contextWindowKey(selection)]
 

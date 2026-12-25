@@ -251,7 +251,7 @@
     <string name="chat_context_replies">Balasan</string>
     <string name="chat_context_tool_calls">Panggilan alat</string>
     <string name="chat_context_images">Gambar</string>
-    <string name="chat_context_estimate">Totalnya akurat, porsinya diperkirakan dari ukuran teks</string>
+    <string name="chat_context_estimate">Totalnya akurat, porsinya diperkirakan dari ukuran konten</string>
     <string name="chat_message_show_more">Tampilkan lebih banyak</string>
     <string name="chat_message_show_less">Tampilkan lebih sedikit</string>
     <string name="chat_context_limit_change">Ubah ukuran jendela</string>
@@ -1198,6 +1198,8 @@
     <string name="chat_compact_failed">Gagal memadatkan: %1$s</string>
     <string name="slash_compact_description">Ringkas obrolan untuk membebaskan konteks</string>
     <string name="chat_settings_compact_suggest">Sarankan pemadatan mulai</string>
+    <string name="chat_settings_auto_compact">Padatkan otomatis</string>
+    <string name="chat_settings_auto_compact_summary">Padatkan obrolan saat mencapai 85% jendela konteks</string>
     <string name="chat_compact_suggest_off">Mati</string>
     <string name="lightbox_show_in_chat">Lihat di obrolan</string>
     <string name="slash_revert_description">Kembali ke pesan sebelumnya</string>

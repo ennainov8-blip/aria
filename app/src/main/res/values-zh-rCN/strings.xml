@@ -264,7 +264,7 @@
     <string name="chat_context_replies">回复</string>
     <string name="chat_context_tool_calls">工具调用</string>
     <string name="chat_context_images">图片</string>
-    <string name="chat_context_estimate">总数是精确的, 各项占比按文本大小估算</string>
+    <string name="chat_context_estimate">总数是精确的, 各项占比按内容大小估算</string>
     <string name="chat_message_show_more">显示更多</string>
     <string name="chat_message_show_less">显示更少</string>
     <string name="chat_context_limit_change">更改窗口大小</string>
@@ -1239,6 +1239,8 @@
     <string name="chat_compact_failed">压缩失败：%1$s</string>
     <string name="slash_compact_description">总结聊天以释放上下文</string>
     <string name="chat_settings_compact_suggest">建议压缩的阈值</string>
+    <string name="chat_settings_auto_compact">自动压缩</string>
+    <string name="chat_settings_auto_compact_summary">当对话达到上下文窗口的 85% 时自动压缩</string>
     <string name="chat_compact_suggest_off">关闭</string>
     <string name="lightbox_show_in_chat">在聊天中查看</string>
     <string name="slash_revert_description">回到之前的消息</string>

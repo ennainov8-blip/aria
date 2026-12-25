@@ -25,7 +25,6 @@ data class ContextBreakdown(val slices: List<ContextSlice>) {
         private const val ASCII_LIMIT = 128
         private const val ASCII_CHAR_TOKENS = 0.25
         private const val WIDE_CHAR_TOKENS = 0.5
-        private const val IMAGE_TOKENS = 1_000.0
 
         fun of(turns: List<ChatTurn>, tools: List<ToolSpec>, usedTokens: Int): ContextBreakdown {
             val weights = EnumMap<ContextPart, Double>(ContextPart::class.java)
@@ -42,7 +41,8 @@ data class ContextBreakdown(val slices: List<ContextSlice>) {
                 add(textPart, weigh(turn.content))
                 turn.toolCalls.forEach { add(ContextPart.TOOL_CALLS, weigh(it.name) + weigh(it.arguments)) }
                 turn.reasoning?.blocks?.forEach { add(ContextPart.REPLIES, weigh(it.json.toString())) }
-                add(ContextPart.IMAGES, turn.imageUrls.size * IMAGE_TOKENS)
+                // Images are charged as the data URL actually sent, so the shares match the provider bill.
+                turn.imageUrls.forEach { add(ContextPart.IMAGES, weigh(it)) }
             }
             tools.forEach { add(ContextPart.TOOL_DEFINITIONS, weigh(it.name) + weigh(it.description) + weigh(it.parameters.toString())) }
             val total = weights.values.sum()

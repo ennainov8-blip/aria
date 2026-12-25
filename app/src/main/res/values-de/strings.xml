@@ -252,7 +252,7 @@
     <string name="chat_context_replies">Antworten</string>
     <string name="chat_context_tool_calls">Tool-Aufrufe</string>
     <string name="chat_context_images">Bilder</string>
-    <string name="chat_context_estimate">Die Summe ist exakt, die Anteile werden nach Textlänge geschätzt</string>
+    <string name="chat_context_estimate">Die Summe ist exakt, die Anteile werden nach Inhaltsgröße geschätzt</string>
     <string name="chat_message_show_more">Mehr anzeigen</string>
     <string name="chat_message_show_less">Weniger anzeigen</string>
     <string name="chat_context_limit_change">Fenstergröße ändern</string>
@@ -1212,6 +1212,8 @@
     <string name="chat_compact_failed">Komprimieren fehlgeschlagen: %1$s</string>
     <string name="slash_compact_description">Chat zusammenfassen, um Kontext freizugeben</string>
     <string name="chat_settings_compact_suggest">Komprimieren vorschlagen ab</string>
+    <string name="chat_settings_auto_compact">Automatisch verdichten</string>
+    <string name="chat_settings_auto_compact_summary">Verdichtet den Chat bei 85 % des Kontextfensters</string>
     <string name="chat_compact_suggest_off">Aus</string>
     <string name="lightbox_show_in_chat">Im Chat anzeigen</string>
     <string name="slash_revert_description">Zu einer früheren Nachricht zurückgehen</string>

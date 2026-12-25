@@ -21,6 +21,7 @@ import id.ai.aria.llm.ChatTurn
 import id.ai.aria.llm.CompletionOptions
 import id.ai.aria.llm.models.ModelFamily
 import id.ai.aria.prompt.PromptLayer
+import id.ai.aria.feature.chat.ContextMeter
 import id.ai.aria.llm.models.ModelInfo
 import id.ai.aria.llm.models.ModelOutput
 import id.ai.aria.llm.models.ReasoningEffort
@@ -208,16 +209,49 @@ class ConversationRunner(
     }
 
     private suspend fun runCompaction(chatId: String) {
-        _compacting.update { it + chatId }
         try {
-            summarize(chatId)
+            compactNow(chatId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             _compactFailures.tryEmit(CompactFailure(chatId, e.message ?: e.javaClass.simpleName))
         } finally {
-            _compacting.update { it - chatId }
             deliverQueuedLater(chatId, takeQueue(chatId))
+        }
+    }
+
+    /** Runs one compaction and keeps [compacting] up to date; failures propagate to the caller. */
+    private suspend fun compactNow(chatId: String) {
+        _compacting.update { it + chatId }
+        try {
+            summarize(chatId)
+        } finally {
+            _compacting.update { it - chatId }
+        }
+    }
+
+    /**
+     * Automatic compaction before a reply: when the chat's last reported context use reaches
+     * [ContextCompaction.AUTO_COMPACT_AT] of its limit and the user left "Auto compact" on.
+     * Best effort — a failed summary leaves the reply to run on the uncompacted history.
+     */
+    private suspend fun maybeAutoCompact(chatId: String) {
+        if (incognito) return
+        val current = settings.current()
+        if (!current.chat.autoCompact) return
+        if (chatId in _compacting.value) return
+        val model = resolveModel(chatId, current) ?: return
+        val info = catalog.infoLoaded(model.provider.id, model.modelId)
+        val selection = ModelSelection(model.provider.id, model.modelId, model.reasoningEffort)
+        val limit = ContextMeter.limitFor(current.chat.contextWindow(selection) ?: info.contextLength)
+        val used = ContextMeter.usedBy(chats.history(chatId)) ?: return
+        if (!ContextCompaction.shouldAutoCompact(used, limit)) return
+        try {
+            compactNow(chatId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.i(STREAM_LOG_TAG, "auto compact failed for $chatId: ${e.message ?: e.javaClass.simpleName}")
         }
     }
 
@@ -292,7 +326,12 @@ class ConversationRunner(
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
+            var autoCompactTried = false
             while (true) {
+                if (!autoCompactTried) {
+                    autoCompactTried = true
+                    maybeAutoCompact(chatId)
+                }
                 when (val outcome = streamRound(chatId, model, agent, toolSettings, failedRound)) {
                     is RoundOutcome.Failed -> {
                         val plan = retryPlan(outcome.failure, ++failures) ?: return
@@ -417,7 +456,7 @@ class ConversationRunner(
     }
 
     private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, fullHistory: List<MessageEntity>, continuing: String, family: ModelFamily?): List<ChatTurn> {
-        val history = Compaction.effective(fullHistory)
+        val history = ContextDiet.diet(Compaction.effective(fullHistory))
         val contents = mutableMapOf<String, AttachmentContent>()
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }

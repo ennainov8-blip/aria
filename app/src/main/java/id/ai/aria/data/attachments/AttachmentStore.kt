@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -155,8 +156,29 @@ class AttachmentStore(
             }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality.jpegQuality, it) }
-        bitmap.recycle()
+        var best: ByteArray? = null
+        try {
+            val longest = max(bitmap.width, bitmap.height)
+            for (attempt in ImageBudget.attempts(quality.jpegQuality, longest)) {
+                val scaled = if (attempt.scale >= 1f) bitmap else {
+                    Bitmap.createScaledBitmap(
+                        bitmap,
+                        ImageBudget.scaledSide(bitmap.width, attempt.scale),
+                        ImageBudget.scaledSide(bitmap.height, attempt.scale),
+                        true,
+                    )
+                }
+                val out = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, attempt.quality, out)
+                if (scaled !== bitmap) scaled.recycle()
+                val bytes = out.toByteArray()
+                if (best == null || bytes.size < best.size) best = bytes
+                if (ImageBudget.fits(bytes.size.toLong())) break
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        target.writeBytes(best ?: ByteArray(0))
         return Attachment(id, name, STORED_IMAGE_MIME, target.length())
     }
 

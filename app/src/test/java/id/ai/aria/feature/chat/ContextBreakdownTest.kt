@@ -12,6 +12,8 @@ class ContextBreakdownTest {
     private fun turn(role: ChatTurn.Role, text: String, images: Int = 0, calls: List<ToolCall> = emptyList()) =
         ChatTurn(role, text, imageUrls = List(images) { "data:image/png;base64,AAAA" }, toolCalls = calls)
 
+    private fun bigImage(dataUrlChars: Int) = "data:image/jpeg;base64," + "A".repeat(dataUrlChars)
+
     private fun tokensOf(breakdown: ContextBreakdown, part: ContextPart) = breakdown.slices.single { it.part == part }.tokens
 
     @Test
@@ -64,5 +66,38 @@ class ContextBreakdownTest {
     @Test
     fun `an empty request has nothing to show`() {
         assertTrue(ContextBreakdown.of(emptyList(), emptyList(), usedTokens = 100).slices.isEmpty())
+    }
+
+    @Test
+    fun `an image is weighed by the data url that is sent`() {
+        val url = bigImage(400_000)
+        val turns = listOf(ChatTurn(ChatTurn.Role.USER, "look", imageUrls = listOf(url)))
+
+        val breakdown = ContextBreakdown.of(turns, emptyList(), usedTokens = 100_000)
+
+        // 0.25 token per ASCII character: 400_023 chars -> ~100_006 tokens, the whole bill.
+        val images = tokensOf(breakdown, ContextPart.IMAGES)
+        assertTrue("images=$images", images >= 99_000)
+        assertEquals(ContextPart.IMAGES, breakdown.slices.first().part)
+    }
+
+    @Test
+    fun `two big images dominate the total and tool definitions stay small`() {
+        val tools = List(35) { index ->
+            ToolSpec("tool_$index", "Does a thing for the user, described in a sentence of about sixty characters.", JsonObject(emptyMap()))
+        }
+        val turns = listOf(
+            ChatTurn(ChatTurn.Role.SYSTEM, "Instructions ".repeat(400)),
+            ChatTurn(ChatTurn.Role.USER, "compare these", imageUrls = listOf(bigImage(790_000), bigImage(790_000))),
+            ChatTurn(ChatTurn.Role.ASSISTANT, "A reply of a few hundred characters. ".repeat(20)),
+        )
+
+        val breakdown = ContextBreakdown.of(turns, tools, usedTokens = 406_900)
+
+        val images = tokensOf(breakdown, ContextPart.IMAGES)
+        val definitions = tokensOf(breakdown, ContextPart.TOOL_DEFINITIONS)
+        assertTrue("images=$images", images > 380_000)
+        assertTrue("definitions=$definitions", definitions < 15_000)
+        assertEquals(ContextPart.IMAGES, breakdown.slices.first().part)
     }
 }
