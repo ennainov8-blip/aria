@@ -166,19 +166,34 @@ class ChatTimelineTest {
     }
 
     @Test
-    fun `usage is summed over rounds and duration spans the whole reply`() {
+    fun `usage is the final round only, not summed over tool rounds, and duration spans the whole reply`() {
         val messages = listOf(
             row(MessageRole.USER, "найди"),
             row(MessageRole.ASSISTANT, calls = listOf(search)).copy(finishedAt = 10, promptTokens = 100, completionTokens = 5),
             row(MessageRole.TOOL, results, toolCallId = "s1"),
-            row(MessageRole.ASSISTANT, "Вот").copy(finishedAt = 50, promptTokens = 300, completionTokens = 40),
+            row(MessageRole.ASSISTANT, "Вот").copy(finishedAt = 50, promptTokens = 300, completionTokens = 40, cachedTokens = 20),
         )
 
         val reply = ChatTimeline.build(messages, draft = null)[1] as ChatItem.Reply
 
-        assertEquals(TokenUsage(400, 45), reply.usage)
+        assertEquals(TokenUsage(300, 40, 20), reply.usage)
         assertEquals(messages[1].createdAt, reply.startedAt)
         assertEquals(50L, reply.finishedAt)
+    }
+
+    @Test
+    fun `a live final round reports its own usage, not the sum of earlier tool rounds`() {
+        val messages = listOf(
+            row(MessageRole.USER, "найди"),
+            row(MessageRole.ASSISTANT, calls = listOf(search)).copy(finishedAt = 10, promptTokens = 100, completionTokens = 5),
+            row(MessageRole.TOOL, results, toolCallId = "s1"),
+            row(MessageRole.ASSISTANT).copy(promptTokens = null, completionTokens = null),
+        )
+        val live = StreamingDraft(messages[3].id, "Вот", "", emptyList(), runningCallIds = emptySet(), awaitingCallId = null, usage = TokenUsage(300, 40))
+
+        val reply = ChatTimeline.build(messages, live)[1] as ChatItem.Reply
+
+        assertEquals(TokenUsage(300, 40), reply.usage)
     }
 
     @Test

@@ -147,6 +147,8 @@ object ChatTimeline {
         val live = draft?.takeIf { d -> rounds.any { it.id == d.messageId } }
         val views = rounds.map { RoundView.of(it, live) }
         val isActive = draft != null && isLatest
+        // Only the final model call of the reply is counted in the footer: the tool rounds sent the
+        // same context again and again, and summing them made a 12k call look like 108k tokens.
         val usages = rounds.mapNotNull { row ->
             if (row.promptTokens != null && row.completionTokens != null) TokenUsage(row.promptTokens, row.completionTokens, row.cachedTokens ?: 0) else null
         } + listOfNotNull(live?.usage)
@@ -158,7 +160,7 @@ object ChatTimeline {
             isWaiting = isActive && parts.isEmpty(),
             startedAt = rounds.first().createdAt,
             finishedAt = if (isActive) null else rounds.last().finishedAt,
-            usage = usages.reduceOrNull(TokenUsage::plus),
+            usage = usages.lastOrNull(),
             end = if (isActive) null else replyEnd(rounds, isLatest),
             anchor = rounds.first(),
             retry = live?.retry?.let { RetryNotice(it.attempt, it.limit, it.resumesAt, errorText(it.error)) },
