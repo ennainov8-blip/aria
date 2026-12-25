@@ -150,7 +150,6 @@ fun ChatScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val library = (context.applicationContext as App).container.library
-    val forkTitle = stringResource(R.string.chat_fork_title, state.title.asString())
     val typingAttention = remember { TypingAttention() }
     val knockout = remember { KnockoutStage() }
     val handoff = remember { AvatarHandoff() }
@@ -335,7 +334,6 @@ fun ChatScreen(
                                     onLoadEarlier = viewModel::loadEarlier,
                                     canSpeak = state.canSpeak,
                                     sendSignal = sendCount,
-                                    onFork = { reply: ChatItem.Reply -> viewModel.fork(reply, forkTitle, onOpenChat) }.takeUnless { state.incognito },
                                 )
                             }
                             if (isEmpty || handoff.isActive) {
@@ -480,7 +478,6 @@ fun MessageList(
     sendEntrance: SendEntrance? = null,
     onEdit: ((ChatItem.User) -> Unit)? = null,
     onSelectVersion: ((String) -> Unit)? = null,
-    onFork: ((ChatItem.Reply) -> Unit)? = null,
     changes: Map<String, ReplyChanges> = emptyMap(),
     changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     onOpenChanges: ((String) -> Unit)? = null,
@@ -593,7 +590,6 @@ fun MessageList(
                         onApproval = onApproval,
                         modifier = placed,
                         avatarHandoff = avatarHandoff.takeIf { item.id == handoffTargetId },
-                        onFork = onFork?.let { fork -> { fork(item) } },
                         changes = changes[item.id],
                         changesStyle = changesStyle,
                         onOpenChanges = onOpenChanges?.let { open -> { open(item.id) } },

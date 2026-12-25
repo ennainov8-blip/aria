@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.rounded.Call_split
 import com.composables.icons.materialsymbols.rounded.Content_copy
 import com.composables.icons.materialsymbols.rounded.Edit
 import com.composables.icons.materialsymbols.rounded.Error
@@ -152,7 +151,6 @@ fun AssistantReply(
     onApproval: (ToolCallUi, ApprovalDecision) -> Unit,
     modifier: Modifier = Modifier,
     avatarHandoff: AvatarHandoff? = null,
-    onFork: (() -> Unit)? = null,
     changes: ReplyChanges? = null,
     changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     onOpenChanges: (() -> Unit)? = null,
@@ -195,7 +193,7 @@ fun AssistantReply(
         reply.retry?.let { RetryBanner(it) }
         reply.end?.let { end -> ReplyExtras(end, onSend) }
         if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.BLOCK) ChangesChip(changes, onOpenChanges)
-        ReplyFooter(reply, showUsage, isSpeaking, canSpeak, onRegenerate, onToggleSpeech, onFork)
+        ReplyFooter(reply, showUsage, isSpeaking, canSpeak, onRegenerate, onToggleSpeech)
     }
 }
 
@@ -213,7 +211,6 @@ private fun ReplyFooter(
     canSpeak: Boolean,
     onRegenerate: () -> Unit,
     onToggleSpeech: () -> Unit,
-    onFork: (() -> Unit)?,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -231,9 +228,6 @@ private fun ReplyFooter(
         }
         if (end != null && end.isLatest) {
             ActionIcon(MaterialSymbols.Rounded.Refresh, stringResource(R.string.chat_regenerate), onClick = onRegenerate)
-        }
-        if (end != null && onFork != null) {
-            ActionIcon(MaterialSymbols.Rounded.Call_split, stringResource(R.string.chat_fork), onClick = onFork)
         }
         val shownUsage = reply.usage?.takeIf { showUsage }
         val meta = listOfNotNull(

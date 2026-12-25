@@ -334,11 +334,6 @@ class ChatViewModel(
         appScope.launch { settings.updateChat { it.withContextWindow(selection, tokens) } }
     }
 
-    fun fork(reply: ChatItem.Reply, title: String, onForked: (String) -> Unit) {
-        val id = chatId.value ?: return
-        viewModelScope.launch { chats.fork(id, reply.id, title)?.let { onForked(it.id) } }
-    }
-
     fun draft(): String = draftText
 
     fun saveDraft(text: String) {
