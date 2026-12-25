@@ -1213,7 +1213,7 @@
     <string name="slash_compact_description">Bağlamı boşaltmak için sohbeti özetle</string>
     <string name="chat_settings_compact_suggest">Sıkıştırmayı şuradan öner</string>
     <string name="chat_settings_auto_compact">Otomatik sıkıştır</string>
-    <string name="chat_settings_auto_compact_summary">Sohbeti bağlam penceresinin %85'ine ulaşınca sıkıştırır</string>
+    <string name="chat_settings_auto_compact_summary">Sohbeti bağlam penceresinin %85\'ine ulaşınca sıkıştırır</string>
     <string name="chat_compact_suggest_off">Kapalı</string>
     <string name="lightbox_show_in_chat">Sohbette göster</string>
     <string name="slash_revert_description">Önceki bir mesaja dön</string>
