@@ -234,7 +234,7 @@
     <string name="overlay_open_in_app">Uygulamada aç</string>
     <string name="chat_meta_duration_seconds">%1$.1f sn</string>
     <string name="chat_meta_duration_minutes">%1$d dk %2$02d sn</string>
-    <string name="chat_meta_cached">önbellekten %1$s</string>
+    <string name="chat_meta_cached">önbellekten %1$s (%2$d%%)</string>
     <string name="chat_copy">Kopyala</string>
     <string name="chat_regenerate">Yeniden oluştur</string>
     <string name="chat_fork">Sohbeti dallandır</string>
@@ -253,6 +253,10 @@
     <string name="chat_context_tool_calls">Araç çağrıları</string>
     <string name="chat_context_images">Görseller</string>
     <string name="chat_context_estimate">Toplam kesindir, paylar içerik boyutuna göre tahmin edilir</string>
+    <string name="chat_context_chat_total">Bu sohbetin toplamı</string>
+    <string name="chat_context_total_input">Girdi</string>
+    <string name="chat_context_total_output">Çıktı</string>
+    <string name="chat_context_total_cache">Önbellekten</string>
     <string name="chat_message_show_more">Daha fazla göster</string>
     <string name="chat_message_show_less">Daha az göster</string>
     <string name="chat_context_limit_change">Pencere boyutunu değiştir</string>

@@ -27,6 +27,7 @@ import id.ai.aria.data.changes.ReplyChanges
 import id.ai.aria.data.chat.ChatBranch
 import id.ai.aria.data.chat.ChatLook
 import id.ai.aria.data.chat.ChatRepository
+import id.ai.aria.data.usage.ChatUsage
 import id.ai.aria.data.db.ChatEntity
 import id.ai.aria.data.db.selection
 import id.ai.aria.data.files.ViewableFile
@@ -327,6 +328,11 @@ class ChatViewModel(
         val id = chatId.value ?: return null
         val used = state.value.contextTokens ?: return null
         return runner.previewPrompt(id)?.let { ContextBreakdown.of(it.turns, it.tools, used) }
+    }
+
+    suspend fun chatUsage(): ChatUsage? {
+        val id = chatId.value ?: return null
+        return ChatUsage.of(chats.history(id))
     }
 
     fun setContextWindow(tokens: Int?) {

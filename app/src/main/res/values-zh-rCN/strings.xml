@@ -242,7 +242,7 @@
     <string name="chat_meta_duration_seconds">%1$.1f 秒</string>
     <string name="chat_meta_duration_minutes">%1$d 分 %2$02d 秒</string>
     <string name="chat_meta_usage" translatable="false">↑ %1$s ↓ %2$s</string>
-    <string name="chat_meta_cached">缓存 %1$s</string>
+    <string name="chat_meta_cached">缓存 %1$s (%2$d%%)</string>
     <string name="chat_meta_tokens_thousands" translatable="false">%1$.1fk</string>
     <string name="chat_copy">复制</string>
     <string name="chat_regenerate">重新生成</string>
@@ -265,6 +265,10 @@
     <string name="chat_context_tool_calls">工具调用</string>
     <string name="chat_context_images">图片</string>
     <string name="chat_context_estimate">总数是精确的, 各项占比按内容大小估算</string>
+    <string name="chat_context_chat_total">本对话总计</string>
+    <string name="chat_context_total_input">输入</string>
+    <string name="chat_context_total_output">输出</string>
+    <string name="chat_context_total_cache">缓存</string>
     <string name="chat_message_show_more">显示更多</string>
     <string name="chat_message_show_less">显示更少</string>
     <string name="chat_context_limit_change">更改窗口大小</string>

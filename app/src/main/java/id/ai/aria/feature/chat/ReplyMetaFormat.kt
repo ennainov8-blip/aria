@@ -3,6 +3,7 @@ package id.ai.aria.feature.chat
 import id.ai.aria.R
 import id.ai.aria.llm.TokenUsage
 import id.ai.aria.ui.text.UiText
+import kotlin.math.roundToInt
 
 object ReplyMetaFormat {
     private const val MS_PER_SECOND = 1_000.0
@@ -20,8 +21,17 @@ object ReplyMetaFormat {
         UiText.Resource(R.string.chat_meta_usage, listOf(tokens(usage.promptTokens), tokens(usage.completionTokens)))
 
     fun cached(usage: TokenUsage): UiText? =
-        usage.cachedTokens.takeIf { it > 0 }?.let { UiText.Resource(R.string.chat_meta_cached, listOf(tokens(it))) }
+        usage.cachedTokens.takeIf { it > 0 }?.let {
+            UiText.Resource(R.string.chat_meta_cached, listOf(tokens(it), cachePercent(it, usage.promptTokens)))
+        }
+
+    /** Share of the prompt tokens that came from the cache, 0..100. */
+    fun cachePercent(cachedTokens: Int, promptTokens: Int): Int =
+        if (promptTokens <= 0) 0 else (cachedTokens * 100.0 / promptTokens).roundToInt().coerceIn(0, 100)
 
     fun tokens(count: Int): UiText =
+        if (count < THOUSAND) UiText.Raw(count.toString()) else UiText.Resource(R.string.chat_meta_tokens_thousands, listOf(count.toDouble() / THOUSAND))
+
+    fun tokens(count: Long): UiText =
         if (count < THOUSAND) UiText.Raw(count.toString()) else UiText.Resource(R.string.chat_meta_tokens_thousands, listOf(count.toDouble() / THOUSAND))
 }

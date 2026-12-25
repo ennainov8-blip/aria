@@ -233,7 +233,7 @@
     <string name="overlay_open_in_app">Mở trong ứng dụng</string>
     <string name="chat_meta_duration_seconds">%1$.1f giây</string>
     <string name="chat_meta_duration_minutes">%1$d phút %2$02d giây</string>
-    <string name="chat_meta_cached">từ bộ nhớ đệm %1$s</string>
+    <string name="chat_meta_cached">từ bộ nhớ đệm %1$s (%2$d%%)</string>
     <string name="chat_copy">Sao chép</string>
     <string name="chat_regenerate">Tạo lại</string>
     <string name="chat_fork">Tách cuộc trò chuyện</string>
@@ -252,6 +252,10 @@
     <string name="chat_context_tool_calls">Lệnh gọi công cụ</string>
     <string name="chat_context_images">Hình ảnh</string>
     <string name="chat_context_estimate">Tổng số là chính xác, các phần được ước tính theo kích thước nội dung</string>
+    <string name="chat_context_chat_total">Tổng cuộc trò chuyện này</string>
+    <string name="chat_context_total_input">Đầu vào</string>
+    <string name="chat_context_total_output">Đầu ra</string>
+    <string name="chat_context_total_cache">Từ bộ nhớ đệm</string>
     <string name="chat_message_show_more">Xem thêm</string>
     <string name="chat_message_show_less">Thu gọn</string>
     <string name="chat_context_limit_change">Đổi kích thước cửa sổ</string>

@@ -269,7 +269,7 @@ fun ChatScreen(
 
     val contextMeter = state.context
     if (showingContext && contextMeter != null) {
-        ContextSheet(contextMeter, load = viewModel::contextBreakdown, onChangeLimit = viewModel::setContextWindow, onDismiss = { showingContext = false })
+        ContextSheet(contextMeter, load = viewModel::contextBreakdown, loadUsage = viewModel::chatUsage, onChangeLimit = viewModel::setContextWindow, onDismiss = { showingContext = false })
     }
 
     val referenceNavigation = remember(onOpenChat, onOpenFolder) { ReferenceNavigation(onOpenChat, onOpenFolder) }

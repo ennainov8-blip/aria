@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.ai.aria.R
+import id.ai.aria.data.usage.ChatUsage
 import id.ai.aria.ui.components.FormField
 import id.ai.aria.ui.haptics.clickHaptics
 import id.ai.aria.ui.text.UiText
@@ -43,8 +44,15 @@ import id.ai.aria.ui.text.asString
 import kotlin.math.roundToInt
 
 @Composable
-fun ContextSheet(meter: ContextMeter, load: suspend () -> ContextBreakdown?, onChangeLimit: (Int?) -> Unit, onDismiss: () -> Unit) {
+fun ContextSheet(
+    meter: ContextMeter,
+    load: suspend () -> ContextBreakdown?,
+    onChangeLimit: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+    loadUsage: suspend () -> ChatUsage? = { null },
+) {
     val breakdown by produceState<ContextBreakdown?>(null, meter.used) { value = load() ?: ContextBreakdown(emptyList()) }
+    val usage by produceState<ChatUsage?>(null, meter.used) { value = loadUsage() }
     val slices = breakdown?.slices.orEmpty()
     val palette = chartPalette(slices.size)
     var editingLimit by rememberSaveable { mutableStateOf(false) }
@@ -78,6 +86,22 @@ fun ContextSheet(meter: ContextMeter, load: suspend () -> ContextBreakdown?, onC
             }
             if (slices.isNotEmpty()) {
                 Text(stringResource(R.string.chat_context_estimate), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            usage?.takeIf { it.replies > 0 }?.let { chat ->
+                Column(verticalArrangement = Arrangement.spacedBy(TOTAL_ROW_GAP)) {
+                    Text(
+                        stringResource(R.string.chat_context_chat_total),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    TotalRow(stringResource(R.string.chat_context_total_input), ReplyMetaFormat.tokens(chat.input).asString())
+                    TotalRow(stringResource(R.string.chat_context_total_output), ReplyMetaFormat.tokens(chat.output).asString())
+                    if (chat.cached > 0) {
+                        val percent = chat.cachePercent?.let { UiText.Resource(R.string.chat_context_percent, listOf(it)).asString() }.orEmpty()
+                        val value = listOfNotNull(ReplyMetaFormat.tokens(chat.cached).asString(), percent.takeIf { it.isNotEmpty() }).joinToString(" · ")
+                        TotalRow(stringResource(R.string.chat_context_total_cache), value)
+                    }
+                }
             }
             TextButton(onClick = { editingLimit = true }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.chat_context_limit_change))
@@ -136,6 +160,17 @@ private fun SliceRow(color: Color, label: String, tokens: String, percent: Strin
     }
 }
 
+@Composable
+private fun TotalRow(label: String, value: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = TOTAL_ROW_HEIGHT),
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 private fun percentOf(tokens: Int, total: Int): Int =
     if (total <= 0) 0 else (tokens * PERCENT_BASE / total).roundToInt().coerceAtLeast(1)
 
@@ -146,3 +181,5 @@ private const val RESERVED_ROWS = 4
 private val SWATCH = 12.dp
 private val PERCENT_WIDTH = 48.dp
 private val BOTTOM_SPACE = 8.dp
+private val TOTAL_ROW_GAP = 2.dp
+private val TOTAL_ROW_HEIGHT = 36.dp

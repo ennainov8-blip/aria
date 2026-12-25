@@ -235,7 +235,7 @@
     <string name="overlay_open_in_app">Abrir no app</string>
     <string name="chat_meta_duration_seconds">%1$.1f s</string>
     <string name="chat_meta_duration_minutes">%1$d min %2$02d s</string>
-    <string name="chat_meta_cached">em cache %1$s</string>
+    <string name="chat_meta_cached">em cache %1$s (%2$d%%)</string>
     <string name="chat_copy">Copiar</string>
     <string name="chat_regenerate">Gerar de novo</string>
     <string name="chat_fork">Bifurcar chat</string>
@@ -254,6 +254,10 @@
     <string name="chat_context_tool_calls">Chamadas de ferramentas</string>
     <string name="chat_context_images">Imagens</string>
     <string name="chat_context_estimate">O total é exato; as proporções são estimadas pelo tamanho do conteúdo</string>
+    <string name="chat_context_chat_total">Total desta conversa</string>
+    <string name="chat_context_total_input">Entrada</string>
+    <string name="chat_context_total_output">Saída</string>
+    <string name="chat_context_total_cache">Em cache</string>
     <string name="chat_message_show_more">Mostrar mais</string>
     <string name="chat_message_show_less">Mostrar menos</string>
     <string name="chat_context_limit_change">Alterar tamanho da janela</string>

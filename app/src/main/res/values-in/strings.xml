@@ -233,7 +233,7 @@
     <string name="overlay_open_in_app">Buka di aplikasi</string>
     <string name="chat_meta_duration_seconds">%1$.1f dtk</string>
     <string name="chat_meta_duration_minutes">%1$d mnt %2$02d dtk</string>
-    <string name="chat_meta_cached">dari cache %1$s</string>
+    <string name="chat_meta_cached">dari cache %1$s (%2$d%%)</string>
     <string name="chat_copy">Salin</string>
     <string name="chat_regenerate">Buat ulang</string>
     <string name="chat_fork">Cabangkan obrolan</string>
@@ -252,6 +252,10 @@
     <string name="chat_context_tool_calls">Panggilan alat</string>
     <string name="chat_context_images">Gambar</string>
     <string name="chat_context_estimate">Totalnya akurat, porsinya diperkirakan dari ukuran konten</string>
+    <string name="chat_context_chat_total">Total obrolan ini</string>
+    <string name="chat_context_total_input">Input</string>
+    <string name="chat_context_total_output">Output</string>
+    <string name="chat_context_total_cache">Dari cache</string>
     <string name="chat_message_show_more">Tampilkan lebih banyak</string>
     <string name="chat_message_show_less">Tampilkan lebih sedikit</string>
     <string name="chat_context_limit_change">Ubah ukuran jendela</string>
