@@ -8,6 +8,7 @@ import id.ai.aria.system.files.DeviceFiles
 import id.ai.aria.tools.Tool
 import id.ai.aria.tools.ToolArgumentException
 import id.ai.aria.tools.ToolOutcome
+import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.objectSchema
 import id.ai.aria.tools.optionalArray
 import id.ai.aria.tools.stringArrayProperty
@@ -18,6 +19,8 @@ import kotlinx.serialization.json.contentOrNull
 import java.io.IOException
 
 class SendFilesTool(private val files: DeviceFiles, private val store: AttachmentStore) : Tool {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Shows files from the phone to the user right in the chat: images as a picture, an album or a slider, " +

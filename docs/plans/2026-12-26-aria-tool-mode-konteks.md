@@ -88,11 +88,11 @@ Hasil fase: model hanya melihat 15 core tool + katalog deferred; tool deferred b
   - `fun ToolRegistry.deferredCatalog(settings: ToolSettings, opened: Set<String>): List<ToolCatalogEntry>` dengan `data class ToolCatalogEntry(val name: String, val summary: String)` — satu baris per tool deferred yang belum terbuka dan permission-nya bukan `OFF`; `summary` diambil dari kalimat pertama deskripsi spec, dipotong maksimal 120 karakter.
   - `specs(settings)` lama dipertahankan sebagai delegasi `specs(settings, opened = all deferred names)` agar pemanggil lain tidak pecah sebelum Task 4.
 
-- [ ] **Step 1: Tulis test gagal** — registry berisi tool core `ask_user`, deferred `set_alarm`, dan deferred ber-permission `OFF`: `specs(settings, opened = emptySet())` hanya berisi `ask_user`; dengan `opened = setOf("set_alarm")` berisi keduanya; `deferredCatalog` berisi `set_alarm` saat belum terbuka, kosong setelah terbuka, dan tidak pernah berisi tool `OFF`.
-- [ ] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.tools.ToolRegistryTierTest"`, Expected: FAIL (simbol `ToolTier`/`opened` belum ada).
-- [ ] **Step 3: Implementasikan** `ToolTier`, properti `tier`/`tags` di `Tool`, dan dua fungsi registry di atas. Tandai `tier = CORE` pada tool yang sudah ada: `AskUserTool`, `UseSkillTool`, `MemorySearchTool`, `MemorySaveTool`, `TodoWriteTool`, `WebSearchTool`, `ReadWebpageTool`, `RunCommandTool`, `WriteFileTool`, `EditFileTool`, `SendFilesTool`, `PhoneScreenTool`, `PhoneActionTool`. Semua tool lain (termasuk dari `ToolSource`/MCP, yang tidak bisa di-override) otomatis `DEFERRED` lewat default interface.
-- [ ] **Step 4: Jalankan test, pastikan lolos**, lalu `./gradlew :app:testDebugUnitTest` penuh untuk memastikan tidak ada regresi registry.
-- [ ] **Step 5: Commit** (hanya atas perintah eksplisit al): `git add` file task ini, pesan `feat(tools): add core/deferred tiers to ToolRegistry`.
+- [x] **Step 1: Tulis test gagal** — registry berisi tool core `ask_user`, deferred `set_alarm`, dan deferred ber-permission `OFF`: `specs(settings, opened = emptySet())` hanya berisi `ask_user`; dengan `opened = setOf("set_alarm")` berisi keduanya; `deferredCatalog` berisi `set_alarm` saat belum terbuka, kosong setelah terbuka, dan tidak pernah berisi tool `OFF`.
+- [x] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.tools.ToolRegistryTierTest"`, Expected: FAIL (simbol `ToolTier`/`opened` belum ada).
+- [x] **Step 3: Implementasikan** `ToolTier`, properti `tier`/`tags` di `Tool`, dan dua fungsi registry di atas. Tandai `tier = CORE` pada tool yang sudah ada: `AskUserTool`, `UseSkillTool`, `MemorySearchTool`, `MemorySaveTool`, `TodoWriteTool`, `WebSearchTool`, `ReadWebpageTool`, `RunCommandTool`, `WriteFileTool`, `EditFileTool`, `SendFilesTool`, `PhoneScreenTool`, `PhoneActionTool`. Semua tool lain (termasuk dari `ToolSource`/MCP, yang tidak bisa di-override) otomatis `DEFERRED` lewat default interface.
+- [x] **Step 4: Jalankan test, pastikan lolos**, lalu `./gradlew :app:testDebugUnitTest` penuh untuk memastikan tidak ada regresi registry.
+- [x] **Step 5: Commit** (hanya atas perintah eksplisit al): `git add` file task ini, pesan `feat(tools): add core/deferred tiers to ToolRegistry`.
 
 ### Task 2: `search_tools` dengan penilaian kata/frasa
 

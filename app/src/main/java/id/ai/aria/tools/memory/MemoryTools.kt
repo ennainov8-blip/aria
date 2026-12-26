@@ -8,6 +8,7 @@ import id.ai.aria.llm.ToolSpec
 import id.ai.aria.tools.Tool
 import id.ai.aria.tools.ToolArgumentException
 import id.ai.aria.tools.ToolOutcome
+import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.integerProperty
 import id.ai.aria.tools.objectSchema
 import id.ai.aria.tools.optionalInt
@@ -54,6 +55,8 @@ private suspend fun guarded(block: suspend () -> ToolOutcome): ToolOutcome = try
 }
 
 class MemorySaveTool(private val store: MemoryStore) : Tool {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Saves a fact to memory so you remember it in future chats. Use \"$INSTANT\" for important preferences and " +
@@ -129,6 +132,8 @@ class MemoryDeleteTool(private val store: MemoryStore) : Tool {
 }
 
 class MemorySearchTool(private val store: MemoryStore) : Tool {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Searches long-term memory by meaning and keywords. Returns the best matching memories with their ids.",

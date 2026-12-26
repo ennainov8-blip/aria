@@ -12,6 +12,8 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 class TodoWriteTool : Tool {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Keeps your working plan as a checklist the user can see. Use it when a task has three or more distinct steps " +

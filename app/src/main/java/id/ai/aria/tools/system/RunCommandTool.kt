@@ -8,6 +8,7 @@ import id.ai.aria.system.shell.ShellAccess
 import id.ai.aria.tools.ContextualTool
 import id.ai.aria.tools.ToolContext
 import id.ai.aria.tools.ToolOutcome
+import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.booleanProperty
 import id.ai.aria.tools.integerProperty
 import id.ai.aria.tools.objectSchema
@@ -18,6 +19,8 @@ import id.ai.aria.tools.stringProperty
 import kotlinx.serialization.json.JsonObject
 
 class RunCommandTool(private val access: ShellAccess) : ContextualTool {
+    override val tier = ToolTier.CORE
+
     override val defaultPermission = ToolPermission.ASK
 
     override val timeoutMs = MAX_WAIT_S * MS_PER_SECOND + TIMEOUT_GRACE_MS

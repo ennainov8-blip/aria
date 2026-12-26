@@ -15,6 +15,7 @@ import id.ai.aria.tools.Tool
 import id.ai.aria.tools.ToolContext
 import id.ai.aria.tools.ToolArgumentException
 import id.ai.aria.tools.ToolOutcome
+import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.booleanProperty
 import id.ai.aria.tools.integerProperty
 import id.ai.aria.tools.objectSchema
@@ -128,6 +129,8 @@ class ReadFileTool(private val files: DeviceFiles, private val store: Attachment
 }
 
 class WriteFileTool(private val files: DeviceFiles, private val history: FileHistory? = null) : Tool {
+    override val tier = ToolTier.CORE
+
     override val defaultPermission = ToolPermission.ASK
 
     override val spec = ToolSpec(

@@ -13,6 +13,8 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 class AskUserTool(private val prompts: UserPrompts) : ContextualTool {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Asks the user a multiple choice question and waits for the answer. Use it when you need a decision or a " +

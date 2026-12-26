@@ -13,6 +13,7 @@ import id.ai.aria.tools.Tool
 import id.ai.aria.tools.ToolContext
 import id.ai.aria.tools.ToolArgumentException
 import id.ai.aria.tools.ToolOutcome
+import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.booleanProperty
 import id.ai.aria.tools.integerProperty
 import id.ai.aria.tools.objectSchema
@@ -30,6 +31,8 @@ abstract class PhoneTool(protected val control: PhoneControl) : Tool {
 }
 
 class PhoneScreenTool(control: PhoneControl) : PhoneTool(control) {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Reads what is on the phone screen right now as a numbered list of elements with their role, text, state and center coordinates, " +
@@ -118,6 +121,8 @@ class PhoneScreenshotTool(control: PhoneControl, private val attachments: Attach
 }
 
 class PhoneActionTool(control: PhoneControl, private val attachments: AttachmentStore) : PhoneTool(control) {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Performs actions on the phone, then reports what changed on the screen: new, changed and gone elements, with '+N changed' when more changed than fits. " +

@@ -20,6 +20,10 @@ import kotlinx.serialization.json.putJsonObject
 interface Tool {
     val spec: ToolSpec
 
+    val tier: ToolTier get() = ToolTier.DEFERRED
+
+    val tags: Set<String> get() = emptySet()
+
     val endsTurn: Boolean get() = false
 
     val defaultPermission: ToolPermission get() = ToolPermission.AUTO

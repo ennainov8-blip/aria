@@ -5,6 +5,7 @@ import id.ai.aria.llm.ToolSpec
 import id.ai.aria.tools.Tool
 import id.ai.aria.tools.ToolArgumentException
 import id.ai.aria.tools.ToolOutcome
+import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.integerProperty
 import id.ai.aria.tools.objectSchema
 import id.ai.aria.tools.optionalInt
@@ -15,6 +16,8 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class WebSearchTool(private val searcher: WebSearcher) : Tool {
+    override val tier = ToolTier.CORE
+
     private val json = Json
 
     override val spec = ToolSpec(
@@ -43,6 +46,8 @@ class WebSearchTool(private val searcher: WebSearcher) : Tool {
 }
 
 class ReadWebpageTool(private val fetcher: PageFetcher) : Tool {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Opens a web page by URL and returns its readable text, usually as markdown. " +

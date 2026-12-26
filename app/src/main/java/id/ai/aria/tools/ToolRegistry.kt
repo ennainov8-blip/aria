@@ -20,6 +20,8 @@ interface ToolSource {
     suspend fun awaitReady()
 }
 
+data class ToolCatalogEntry(val name: String, val summary: String)
+
 class ToolRegistry(
     private val builtIn: List<Tool>,
     private val sources: List<ToolSource> = emptyList(),
@@ -34,15 +36,33 @@ class ToolRegistry(
 
     val all: List<Tool> get() = builtIn + connected().filter { it.spec.name !in builtInByName }
 
-    fun specs(settings: ToolSettings): List<ToolSpec> = all.filter { permission(it, settings) != ToolPermission.OFF }.map { it.spec }
+    fun specs(settings: ToolSettings): List<ToolSpec> = specs(settings, opened = all.map { it.spec.name }.toSet())
+
+    fun specs(settings: ToolSettings, opened: Set<String>): List<ToolSpec> =
+        visible(settings, opened).map { it.spec }
+
+    fun deferredCatalog(settings: ToolSettings, opened: Set<String>): List<ToolCatalogEntry> =
+        all.filter { !isCore(it) && it.spec.name !in opened && permission(it, settings) != ToolPermission.OFF }
+            .map { ToolCatalogEntry(it.spec.name, summaryOf(it.spec.description)) }
 
     fun permission(tool: Tool, settings: ToolSettings): ToolPermission = settings.permission(tool.spec.name, tool.defaultPermission)
 
     fun permission(toolName: String, settings: ToolSettings): ToolPermission =
         find(toolName)?.let { permission(it, settings) } ?: ToolPermission.OFF
 
-    fun promptNotes(settings: ToolSettings): List<String> =
-        all.filter { permission(it, settings) != ToolPermission.OFF }.mapNotNull { it.promptNote(settings) }.distinct()
+    fun promptNotes(settings: ToolSettings): List<String> = promptNotes(settings, opened = all.map { it.spec.name }.toSet())
+
+    fun promptNotes(settings: ToolSettings, opened: Set<String>): List<String> =
+        visible(settings, opened).mapNotNull { it.promptNote(settings) }.distinct()
+
+    private fun visible(settings: ToolSettings, opened: Set<String>): List<Tool> =
+        all.filter { permission(it, settings) != ToolPermission.OFF && (isCore(it) || it.spec.name in opened) }
+
+    private fun isCore(tool: Tool): Boolean = tool.tier == ToolTier.CORE || tool.spec.name in CORE_TOOL_NAMES
+
+    private fun summaryOf(description: String): String =
+        description.replace(WHITESPACE, " ").trim().substringBefore(". ").trim().removeSuffix(".")
+            .take(MAX_CATALOG_SUMMARY_CHARS)
 
     fun endsTurn(call: ToolCall): Boolean = find(call.name)?.endsTurn == true
 
@@ -90,9 +110,27 @@ class ToolRegistry(
     private fun parseArguments(raw: String): JsonObject? =
         runCatching { json.parseToJsonElement(raw.ifBlank { "{}" }) as? JsonObject }.getOrNull()
 
-    private companion object {
-        const val TAG = "ToolRegistry"
-        const val MS_PER_SECOND = 1_000L
-        const val ARGUMENT_PREVIEW_CHARS = 200
+    companion object {
+        val CORE_TOOL_NAMES: Set<String> = setOf(
+            "ask_user",
+            "use_skill",
+            "memory_search",
+            "memory_save",
+            "todo_write",
+            "web_search",
+            "read_webpage",
+            "run_command",
+            "write_file",
+            "edit_file",
+            "send_files",
+            "phone_screen",
+            "phone_action",
+        )
+
+        private val WHITESPACE = Regex("\\s+")
+        private const val TAG = "ToolRegistry"
+        private const val MS_PER_SECOND = 1_000L
+        private const val ARGUMENT_PREVIEW_CHARS = 200
+        private const val MAX_CATALOG_SUMMARY_CHARS = 120
     }
 }

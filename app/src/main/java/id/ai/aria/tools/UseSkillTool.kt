@@ -8,6 +8,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 class UseSkillTool(private val store: SkillStore) : Tool {
+    override val tier = ToolTier.CORE
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Loads the full instructions of one of your skills, listed in the system prompt. " +
