@@ -8,10 +8,9 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -82,10 +81,31 @@ fun rememberMathContent(text: String): MathContent {
     val color = MaterialTheme.colorScheme.onSurface.toArgb()
     val fontSize = MaterialTheme.typography.bodyLarge.fontSize
     val sizePx = with(density) { fontSize.toPx() }
-    var availableWidthPx by remember { mutableIntStateOf(0) }
-    val measure = remember { Modifier.onSizeChanged { availableWidthPx = it.width } }
-    return remember(text, color, sizePx, availableWidthPx, density) {
-        val extracted = MathExtractor.extract(text) { FormulaDrawables.of(context, it, sizePx, color) != null }
+    // Saveable so a reply that leaves and re-enters composition (LazyColumn item
+    // disposal) starts from the last measured width instead of 0; onSizeChanged
+    // then reports the same width and nothing recomposes. A real width change
+    // (rotation/resize) still flows through and refits the placeholders below.
+    val widthState = rememberSaveable { mutableIntStateOf(0) }
+    val measure = remember { Modifier.onSizeChanged { widthState.intValue = it.width } }
+    // Extraction depends on the text (and renderability), never on the width:
+    // keep it out of the width-keyed remember so a width change only refits
+    // placeholder sizes instead of rescanning the whole reply.
+    val extracted = remember(text, color, sizePx) {
+        MathExtractor.extract(text) { FormulaDrawables.of(context, it, sizePx, color) != null }
+    }
+    if (extracted.formulas.isEmpty()) {
+        // No formulas: width is never read here, so the 0 -> measured width
+        // transition invalidates nobody and this MathContent instance stays
+        // identical. Providing a fresh instance via LocalMathContent (a
+        // staticCompositionLocalOf) would recompose the whole reply subtree.
+        // The measure modifier stays attached, so the width is already known
+        // if streaming later adds a formula to this reply.
+        return remember(extracted, measure) {
+            MathContent(extracted.markdown, DefaultMarkdownInlineContent(emptyMap()), measure, extracted.formulas, emptyList())
+        }
+    }
+    val availableWidthPx = widthState.intValue
+    return remember(extracted, color, sizePx, availableWidthPx, density, measure) {
         val contents = extracted.formulas.map { formula -> formulaContent(context, formula, sizePx, color, availableWidthPx, density) }
         val inline = contents.mapIndexed { index, content -> inlineId(index) to content }.toMap()
         MathContent(extracted.markdown, DefaultMarkdownInlineContent(inline), measure, extracted.formulas, contents.map { it.placeholder.height })
