@@ -1,5 +1,7 @@
 package id.ai.aria.feature.chat
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,8 +84,16 @@ internal fun CodeBlockWithCopy(model: MarkdownComponentModel, fenced: Boolean, c
     }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxWidth()) {
-        content()
+    // Reserve a gutter on the right so the copy button never covers code
+    // text, however long the first (or only) line is. The outer background
+    // matches the code background, so the gutter reads as part of the block;
+    // it widens while the "Copied" label is showing for the same reason.
+    val gutter by animateDpAsState(if (copied) COPY_GUTTER_COPIED else COPY_GUTTER, label = "copyGutter")
+    Box(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(MARKDOWN_BLOCK_CORNER)),
+    ) {
+        Box(Modifier.padding(end = gutter)) { content() }
         Surface(
             onClick = {
                 scope.launch { clipboard.copyText(code) }
@@ -120,7 +130,12 @@ private const val COPIED_FEEDBACK_MS = 1_600L
 private val COPY_BUTTON_CORNER = 10.dp
 private val COPY_BUTTON_ELEVATION = 1.dp
 private val COPY_BUTTON_INSET = 6.dp
-private val COPY_BUTTON_PADDING_H = 8.dp
-private val COPY_BUTTON_PADDING_V = 8.dp
+private val COPY_BUTTON_PADDING_H = 10.dp
+private val COPY_BUTTON_PADDING_V = 10.dp
 private val COPY_ICON_SIZE = 16.dp
 private val COPY_LABEL_GAP = 4.dp
+
+// Inset + button (icon + padding) + breathing room; the copied variant also
+// fits the feedback label so it cannot cover code either.
+private val COPY_GUTTER = 48.dp
+private val COPY_GUTTER_COPIED = 104.dp
