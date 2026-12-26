@@ -46,7 +46,7 @@ import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownDimens
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.State
-import com.mikepenz.markdown.model.parseMarkdown
+import com.mikepenz.markdown.model.rememberMarkdownState
 import id.ai.aria.ui.markdown.MarkdownBlock
 import id.ai.aria.ui.markdown.MarkdownBlocks
 import id.ai.aria.ui.math.LocalMathContent
@@ -59,10 +59,7 @@ fun MarkdownContent(text: String, modifier: Modifier = Modifier) {
     val blocks = remember(reply.markdown) { MarkdownBlocks.split(reply.markdown) }
     MarkdownBlocksContent(blocks, reply, modifier) { block ->
         Markdown(
-            // Retained parse: a long reply re-entering the viewport renders
-            // its final content immediately instead of popping in after a
-            // re-parse (see MarkdownParseCache).
-            state = remember(block.markdown) { sharedMarkdownParseCache.parse(block.markdown) },
+            markdownState = rememberMarkdownState(block.markdown, retainState = true),
             modifier = Modifier.fillMaxWidth(),
             colors = appMarkdownColors(),
             typography = appMarkdownTypography(),
@@ -128,9 +125,6 @@ fun MarkdownContent(parsed: State, annotator: MarkdownAnnotator, reply: ReplyMar
 }
 
 val PlainAnnotator: MarkdownAnnotator = markdownAnnotator()
-
-/** Bounded so long histories cannot grow it without limit; see MarkdownParseCache. */
-private val sharedMarkdownParseCache = MarkdownParseCache<State>(capacity = 32) { parseMarkdown(it) }
 
 private val roundedSpans: @Composable () -> ExtendedSpans = {
     remember {

@@ -71,9 +71,7 @@ fun ChatTable(model: MarkdownComponentModel, modifier: Modifier = Modifier) {
     val style = model.typography.table
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val available = constraints.maxWidth
-        // Style is a key because the policy caches intrinsic results: a
-        // typography change must not reuse widths measured for the old style.
-        val policy = remember(grid, density, available, style) {
+        val policy = remember(grid, density, available) {
             GridMeasurePolicy(grid.lineCount, grid.columns, available, with(density) { MIN_COLUMN.roundToPx() }, with(density) { MAX_COLUMN.roundToPx() })
         }
         val scroll = rememberScrollState()
@@ -157,17 +155,10 @@ private fun TableCell(content: String, cell: ASTNode?, style: TextStyle, backgro
     }
 }
 
-private class GridMeasurePolicy(lines: Int, val columns: Int, available: Int, minColumn: Int, maxColumn: Int) : MeasurePolicy {
-    // The policy instance is remembered per grid/density/width/style, so the
-    // cache lives exactly as long as the inputs its intrinsics depend on.
-    private val cache = TableLayoutCache(lines, columns, available, minColumn, maxColumn)
-
+private class GridMeasurePolicy(val lines: Int, val columns: Int, val available: Int, val minColumn: Int, val maxColumn: Int) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val widths = cache.widths(
-            minIntrinsicWidth = { measurables[it].minIntrinsicWidth(Constraints.Infinity) },
-            maxIntrinsicWidth = { measurables[it].maxIntrinsicWidth(Constraints.Infinity) },
-        )
-        val heights = cache.heights(widths) { index, width -> measurables[index].minIntrinsicHeight(width) }
+        val widths = columnWidths(measurables)
+        val heights = List(lines) { line -> widths.indices.maxOf { column -> measurables[line * columns + column].minIntrinsicHeight(widths[column]) } }
         val placeables = measurables.mapIndexed { index, measurable -> measurable.measure(Constraints.fixed(widths[index % columns], heights[index / columns])) }
         val xs = widths.runningFold(0, Int::plus)
         val ys = heights.runningFold(0, Int::plus)
@@ -175,6 +166,16 @@ private class GridMeasurePolicy(lines: Int, val columns: Int, available: Int, mi
             placeables.forEachIndexed { index, placeable -> placeable.place(xs[index % columns], ys[index / columns]) }
         }
     }
+
+    private fun columnWidths(measurables: List<Measurable>): List<Int> {
+        val minimums = List(columns) { column -> columnOf(measurables, column).maxOf { it.minIntrinsicWidth(Constraints.Infinity) }.coerceAtLeast(minColumn) }
+        val preferred = List(columns) { column ->
+            columnOf(measurables, column).maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }.coerceIn(minimums[column], maxOf(minimums[column], maxColumn))
+        }
+        return TableColumns.widths(minimums, preferred, available)
+    }
+
+    private fun columnOf(measurables: List<Measurable>, column: Int): List<Measurable> = List(lines) { line -> measurables[line * columns + column] }
 }
 
 private val TABLE_SHAPE = RoundedCornerShape(MARKDOWN_BLOCK_CORNER)
