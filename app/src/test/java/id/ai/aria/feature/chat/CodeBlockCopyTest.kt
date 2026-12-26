@@ -71,4 +71,44 @@ class CodeBlockCopyTest {
     fun `indented block keeps blank lines in the middle`() {
         assertEquals("a\n\nb", block("    a\n\n    b\n"))
     }
+
+    @Test
+    fun `fenced common space indent is code and kept verbatim`() {
+        assertEquals("    return 1\n        x=2", fence("```python\n    return 1\n        x=2\n```\n"))
+    }
+
+    @Test
+    fun `fenced tab indent is kept verbatim`() {
+        assertEquals("\tfmt.Println()", fence("```go\n\tfmt.Println()\n```\n"))
+    }
+
+    @Test
+    fun `indented block strips exactly four spaces keeping extra indent`() {
+        assertEquals("    only\n        more", block("        only\n            more\n"))
+    }
+
+    @Test
+    fun `indented block strips exactly one tab keeping extra indent`() {
+        assertEquals("code\n\tmore", block("\tcode\n\t\tmore\n"))
+    }
+
+    @Test
+    fun `fence inside blockquote drops quote markers`() {
+        assertEquals("val x=1", fence("> ```\n> val x=1\n> ```\n"))
+    }
+
+    @Test
+    fun `fenced leading blank lines are kept`() {
+        assertEquals("\n\ncode", fence("```\n\n\ncode\n```\n"))
+    }
+
+    @Test
+    fun `tilde fence drops fence and language`() {
+        assertEquals("x=1", fence("~~~python\nx=1\n~~~\n"))
+    }
+
+    @Test
+    fun `fence info string with attributes is dropped whole`() {
+        assertEquals("x=1", fence("```python {1,2} title=\"a.py\"\nx=1\n```\n"))
+    }
 }

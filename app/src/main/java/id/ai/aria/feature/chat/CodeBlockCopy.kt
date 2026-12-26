@@ -34,25 +34,38 @@ import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
 
 /**
- * Code text as displayed, without fence or language label: the region between
- * the opening fence line and the closing fence (or the indented lines), then
- * [String.replaceIndent] like the renderer, which drops the common markdown
- * indent and blank first/last lines. Blank lines in the middle are kept and
- * the copy never ends with a trailing newline.
+ * Code text verbatim, without fence or language label, assembled from the
+ * parser's child nodes: markdown indentation and blockquote markers are
+ * WHITE_SPACE children and are skipped, while CODE_FENCE_CONTENT / CODE_LINE
+ * text is kept exactly as written (common indent included). Indented blocks
+ * strip exactly the 4-space / 1-tab markdown indent per line. Blank lines
+ * are bare EOL children and are kept; the copy never ends with a trailing
+ * newline.
  */
 internal fun codeFenceText(content: String, node: ASTNode): String {
-    val children = node.children
-    val openingLineEnd = children.firstOrNull { it.type == MarkdownTokenTypes.EOL }?.endOffset ?: return ""
-    val closingFenceStart = children.firstOrNull { it.type == MarkdownTokenTypes.CODE_FENCE_END }?.startOffset
-        ?: node.endOffset
-    if (closingFenceStart <= openingLineEnd) return ""
-    return content.substring(openingLineEnd, closingFenceStart).replaceIndent().trimEnd('\n')
+    val text = StringBuilder()
+    var pastOpeningLine = false
+    for (child in node.children) {
+        when (child.type) {
+            MarkdownTokenTypes.EOL -> if (pastOpeningLine) text.append('\n') else pastOpeningLine = true
+            MarkdownTokenTypes.CODE_FENCE_CONTENT -> text.append(content, child.startOffset, child.endOffset)
+        }
+    }
+    return text.toString().trimEnd('\n')
 }
 
 internal fun codeBlockText(content: String, node: ASTNode): String {
-    val children = node.children
-    if (children.isEmpty()) return ""
-    return content.substring(children.first().startOffset, children.last().endOffset).replaceIndent().trimEnd('\n')
+    val text = StringBuilder()
+    for (child in node.children) {
+        when (child.type) {
+            MarkdownTokenTypes.EOL -> text.append('\n')
+            MarkdownTokenTypes.CODE_LINE -> {
+                val line = content.substring(child.startOffset, child.endOffset)
+                text.append(if (line.startsWith('\t')) line.drop(1) else line.removePrefix("    "))
+            }
+        }
+    }
+    return text.toString().trimEnd('\n')
 }
 
 @Composable
