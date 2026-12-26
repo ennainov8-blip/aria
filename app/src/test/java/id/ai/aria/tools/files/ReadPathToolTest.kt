@@ -144,6 +144,11 @@ class ReadPathToolTest {
         val explicit = tool.execute(args("mode.txt", maxChars = 1_000), settings, ToolContext("chat", readPathMaxChars = 32_000))
         assertTrue(explicit.content.contains("truncated"))
         assertFalse(explicit.content.contains("line-200"))
+
+        // But the mode window is also the cap: Daily cannot be talked into a Coding window.
+        val overCap = tool.execute(args("mode.txt", maxChars = 32_000), settings, ToolContext("chat", readPathMaxChars = 16_000))
+        assertTrue(overCap.content.contains("truncated"))
+        assertFalse(overCap.content.contains("line-200"))
     }
 
     @Test

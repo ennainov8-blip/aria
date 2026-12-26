@@ -10,8 +10,10 @@ import id.ai.aria.llm.ToolSpec
 import id.ai.aria.tools.Tool
 import id.ai.aria.tools.ToolOutcome
 import id.ai.aria.tools.ToolRegistry
+import id.ai.aria.tools.ToolSource
 import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.objectSchema
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,9 +62,7 @@ class ModeProfileApplyTest {
 
     @Test
     fun `daily with default switches hides shell and mcp but keeps everyday tools`() {
-        // Permissions as followingMode left them after switching to Daily.
-        val stored = ToolSettings().followingMode(ModeSettings(), dailyDefault)
-        val settings = runSettings(ChatMode.DAILY, dailyDefault, stored)
+        val settings = runSettings(ChatMode.DAILY, dailyDefault)
 
         val specs = specNames(settings)
         assertFalse("run_command" in specs)
@@ -122,8 +122,7 @@ class ModeProfileApplyTest {
 
     @Test
     fun `a coding chat under a daily default gets shell and mcp despite the switches`() {
-        val stored = ToolSettings().followingMode(ModeSettings(), dailyDefault)
-        val settings = runSettings(ChatMode.CODING, dailyDefault, stored)
+        val settings = runSettings(ChatMode.CODING, dailyDefault)
 
         val specs = specNames(settings, CODING_OPENED_TOOLS)
         assertTrue("run_command" in specs)
@@ -156,6 +155,64 @@ class ModeProfileApplyTest {
             ToolSettings().withPermission("run_command", ToolPermission.OFF),
         )
         assertFalse("run_command" in specNames(manualOff, CODING_OPENED_TOOLS))
+
+        // A hand-set OFF is never lifted by the mode, whichever group the tool is in:
+        // shell under a Daily default, MCP (whose OFF can only be manual), and phone.
+        val shellOffUnderDaily = runSettings(
+            ChatMode.CODING,
+            dailyDefault,
+            ToolSettings()
+                .withPermission("run_command", ToolPermission.OFF)
+                .withPermission("stop_command", ToolPermission.OFF),
+        )
+        assertFalse("run_command" in specNames(shellOffUnderDaily, CODING_OPENED_TOOLS))
+        assertFalse("stop_command" in specNames(shellOffUnderDaily, CODING_OPENED_TOOLS))
+        assertTrue("run_python" in specNames(shellOffUnderDaily, CODING_OPENED_TOOLS))
+
+        val mcpOff = runSettings(
+            ChatMode.CODING,
+            dailyDefault,
+            ToolSettings().withPermission("mcp_docs_search", ToolPermission.OFF),
+        )
+        assertFalse("mcp_docs_search" in catalogNames(mcpOff, CODING_OPENED_TOOLS))
+        assertTrue(registry.searchDeferred("docs search", mcpOff, CODING_OPENED_TOOLS).isEmpty())
+
+        val phoneOff = runSettings(
+            ChatMode.DAILY,
+            dailyDefault,
+            ToolSettings().withPermission("phone_screen", ToolPermission.OFF),
+        )
+        assertFalse("phone_screen" in specNames(phoneOff))
+    }
+
+    @Test
+    fun `mcp tools that finish loading after the run starts stay hidden in daily`() = runBlocking {
+        // McpToolbox only exposes Ready servers; while loading, the names are invisible.
+        val source = object : ToolSource {
+            var ready = false
+            override fun tools(): List<Tool> =
+                if (ready) listOf(fakeTool("mcp_docs_search", "Searches the docs. (MCP server docs)")) else emptyList()
+            override suspend fun awaitReady() {
+                ready = true
+            }
+        }
+        val loadingRegistry = ToolRegistry(
+            listOf(
+                fakeTool("search_tools", "Searches for additional tools.", ToolTier.CORE),
+                fakeTool("set_alarm", "Sets an alarm in the phone clock app."),
+            ),
+            sources = listOf(source),
+        )
+        assertFalse(loadingRegistry.all.any { it.spec.name == "mcp_docs_search" })
+
+        // The runner awaits readiness before computing the run settings, so the
+        // snapshot forMode sees includes the MCP names it must hide.
+        loadingRegistry.awaitReady()
+        val settings = ToolSettings().forMode(ChatMode.DAILY, dailyDefault, loadingRegistry.all.map { it.spec.name })
+
+        assertFalse("mcp_docs_search" in loadingRegistry.deferredCatalog(settings, emptySet()).map { it.name })
+        assertTrue(loadingRegistry.searchDeferred("docs search", settings, emptySet()).isEmpty())
+        assertEquals(listOf("set_alarm"), loadingRegistry.searchDeferred("alarm", settings, emptySet()))
     }
 
     @Test

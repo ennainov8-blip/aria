@@ -21,16 +21,6 @@ private val SHELL_AND_FILES_TOOLS = setOf(RunCommandTool.NAME, StopCommandTool.N
 /** Deferred tools a Coding chat starts with already opened, instead of waiting for search_tools. */
 val CODING_OPENED_TOOLS = setOf(StopCommandTool.NAME, RunPythonTool.NAME)
 
-fun ToolSettings.followingMode(previous: ModeSettings, current: ModeSettings): ToolSettings =
-    following(PHONE_CONTROL_TOOLS, previous.phoneControl, current.phoneControl)
-        .following(SHELL_AND_FILES_TOOLS, previous.shellAndFiles, current.shellAndFiles)
-
-private fun ToolSettings.following(tools: Set<String>, wasOn: Boolean, isOn: Boolean): ToolSettings = when {
-    wasOn == isOn -> this
-    isOn -> copy(permissions = permissions.filterNot { (name, permission) -> name in tools && permission == ToolPermission.OFF })
-    else -> copy(permissions = permissions + tools.filter { it !in permissions }.associateWith { ToolPermission.OFF })
-}
-
 /**
  * The tool settings one run in [mode] actually uses, derived from the stored settings without
  * changing them. [toolNames] is every tool the registry knows, so dynamic MCP tools are covered.
@@ -39,8 +29,10 @@ private fun ToolSettings.following(tools: Set<String>, wasOn: Boolean, isOn: Boo
  * [modeSettings] describe deviations from the global default mode, so they decide for chats in
  * that default mode (turning shell on brings it back in Daily; turning it off hides it in
  * Coding), while a chat in the other mode gets that mode's defaults cleanly. Phone control is
- * part of both modes, so its switch always decides. A permission the user set by hand (anything
- * but the OFF entries [followingMode] writes for a switched-off group) wins over the mode.
+ * part of both modes, so its switch always decides. A permission the user set by hand wins over
+ * the mode in both directions: an explicit allow stays visible in Daily, an explicit OFF stays
+ * hidden in Coding. Stored permissions are only ever that manual layer — mode switches no
+ * longer write OFF entries into them (older entries are cleared once by migration).
  *
  * The default shell follows the profile too, unless the user picked an environment that is
  * neither mode's default (Termux, Shizuku, root): that choice is kept in both modes.
@@ -49,9 +41,9 @@ fun ToolSettings.forMode(mode: ChatMode, modeSettings: ModeSettings, toolNames: 
     val inDefaultMode = mode == modeSettings.effectiveDefaultMode
     fun groupEnabled(switchOn: Boolean): Boolean = if (inDefaultMode) switchOn else mode == ChatMode.CODING
 
-    val adjusted = applyingGroup(SHELL_AND_FILES_TOOLS, groupEnabled(modeSettings.shellAndFiles), modeSettings.shellAndFiles)
-        .applyingGroup(toolNames.filter(McpTool::isMcpName).toSet(), groupEnabled(modeSettings.mcp), modeSettings.mcp)
-        .applyingGroup(PHONE_CONTROL_TOOLS, modeSettings.phoneControl, modeSettings.phoneControl)
+    val adjusted = applyingGroup(SHELL_AND_FILES_TOOLS, groupEnabled(modeSettings.shellAndFiles))
+        .applyingGroup(toolNames.filter(McpTool::isMcpName).toSet(), groupEnabled(modeSettings.mcp))
+        .applyingGroup(PHONE_CONTROL_TOOLS, modeSettings.phoneControl)
 
     val shell = if (access.shell == ShellMode.SANDBOX || access.shell == ShellMode.LINUX) {
         mode.profile().defaultShell
@@ -61,18 +53,18 @@ fun ToolSettings.forMode(mode: ChatMode, modeSettings: ModeSettings, toolNames: 
     return if (shell == adjusted.access.shell) adjusted else adjusted.copy(access = adjusted.access.copy(shell = shell))
 }
 
-private fun ToolSettings.applyingGroup(tools: Set<String>, enabled: Boolean, switchOn: Boolean): ToolSettings = when {
-    // The switch already synced the stored permissions; an OFF here was set by hand.
-    enabled && switchOn -> this
-    // The mode re-enables a switched-off group: drop the OFF entries the switch wrote.
-    enabled -> copy(permissions = permissions.filterNot { (name, permission) -> name in tools && permission == ToolPermission.OFF })
-    // Hide the group, unless the user explicitly allowed a tool by hand.
-    else -> copy(
-        permissions = permissions + tools
-            .filter { permissions[it] == null || permissions[it] == ToolPermission.OFF }
-            .associateWith { ToolPermission.OFF },
-    )
-}
+private fun ToolSettings.applyingGroup(tools: Set<String>, enabled: Boolean): ToolSettings =
+    if (enabled) {
+        // Stored permissions stand as the user set them, OFF included.
+        this
+    } else {
+        // Hide the group, unless the user explicitly allowed a tool by hand.
+        copy(
+            permissions = permissions + tools
+                .filter { permissions[it] == null || permissions[it] == ToolPermission.OFF }
+                .associateWith { ToolPermission.OFF },
+        )
+    }
 
 /** Extra system-prompt block for Coding chats; null in Daily. */
 fun modePromptBlock(mode: ChatMode, projectPath: String?): String? {

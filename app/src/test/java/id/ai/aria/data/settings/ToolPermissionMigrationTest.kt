@@ -50,6 +50,39 @@ class ToolPermissionMigrationTest {
     }
 
     @Test
+    fun `legacy mode-written off entries for shell and phone are cleared once`() {
+        // Builds before per-run mode visibility wrote OFF for these groups when a switch
+        // went off; those entries must not count as a manual choice forever.
+        val migrated = global(
+            "run_command" to ToolPermission.OFF,
+            "stop_command" to ToolPermission.OFF,
+            "run_python" to ToolPermission.OFF,
+            "phone_screen" to ToolPermission.OFF,
+            "phone_action" to ToolPermission.OFF,
+            "web_search" to ToolPermission.OFF,
+            "mcp_docs_search" to ToolPermission.OFF,
+        )
+
+        assertFalse("run_command" in migrated.permissions)
+        assertFalse("stop_command" in migrated.permissions)
+        assertFalse("run_python" in migrated.permissions)
+        assertFalse("phone_screen" in migrated.permissions)
+        assertFalse("phone_action" in migrated.permissions)
+        // Groups the mode switch never wrote keep their stored permission.
+        assertEquals(ToolPermission.OFF, migrated.permissions["web_search"])
+        assertEquals(ToolPermission.OFF, migrated.permissions["mcp_docs_search"])
+    }
+
+    @Test
+    fun `a manual off set after the migration sticks`() {
+        val migrated = global("run_command" to ToolPermission.OFF)
+            .withPermission("run_command", ToolPermission.OFF)
+            .migrated()
+
+        assertEquals(ToolPermission.OFF, migrated.permissions["run_command"])
+    }
+
+    @Test
     fun `agent legacy permission carries over when the agent has no read_path`() {
         val agent = AgentProfile(toolPermissions = mapOf("list_files" to ToolPermission.ASK))
 

@@ -17,6 +17,8 @@ data class ToolSettings(
     val mcpServers: List<McpServer> = emptyList(),
     val memory: MemorySettings = MemorySettings(),
     val phoneUse: PhoneUseSettings = PhoneUseSettings(),
+    /** True once [migrated] has cleared the OFF entries older builds wrote for mode switches. */
+    val modeOffMigrated: Boolean = false,
 ) {
     fun permission(toolName: String, default: ToolPermission): ToolPermission = permissions[toolName] ?: default
 
@@ -26,9 +28,26 @@ data class ToolSettings(
         val withPermissions =
             if (legacyDisabled.isEmpty()) this else copy(legacyDisabled = emptySet(), permissions = legacyDisabled.associateWith { ToolPermission.OFF } + permissions)
         val migrated = withPermissions.copy(permissions = withPermissions.permissions.withReadPathMigrated())
-        return migrated.copy(phoneUse = migrated.phoneUse.withCurrentPanelDefaults())
+        return migrated.copy(
+            phoneUse = migrated.phoneUse.withCurrentPanelDefaults(),
+            permissions = migrated.permissions.withModeOffCleared(modeOffMigrated),
+            modeOffMigrated = true,
+        )
     }
 }
+
+/**
+ * Tools whose OFF entry older builds wrote when a mode switch went off (shell and phone
+ * control). Mode visibility is computed per run now, so a stored OFF for these can only be a
+ * manual choice — except the ones those builds already wrote, cleared once by [migrated].
+ */
+internal val MODE_SWITCH_TOOL_NAMES = setOf(
+    "run_command", "stop_command", "run_python",
+    "phone_screen", "phone_screenshot", "phone_action", "phone_handoff",
+)
+
+private fun Map<String, ToolPermission>.withModeOffCleared(alreadyMigrated: Boolean): Map<String, ToolPermission> =
+    if (alreadyMigrated) this else filterNot { (name, permission) -> name in MODE_SWITCH_TOOL_NAMES && permission == ToolPermission.OFF }
 
 /** Tool names replaced by `read_path`; a stored permission for either must not silently reset to AUTO. */
 internal val READ_PATH_LEGACY_NAMES = listOf("list_files", "read_file")

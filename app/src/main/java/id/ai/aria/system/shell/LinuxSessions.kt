@@ -10,6 +10,7 @@ import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicReference
 
 private const val READ_BUFFER_BYTES = 8 * 1024
+private const val PROJECT_FOLDER_WARNING = "aria: project folder"
 
 /** A [Shell] bound to one chat: every call runs in that chat's persistent Linux session. */
 class LinuxSessionShell(
@@ -27,7 +28,7 @@ class LinuxSessionShell(
  */
 fun projectCdPrefix(directory: String): String {
     val quoted = "'" + directory.replace("'", "'\\''") + "'"
-    return "cd -- $quoted 2>/dev/null || printf 'aria: project folder %s is not reachable, staying in %s\\n' $quoted \"\$PWD\" >&2; "
+    return "cd -- $quoted 2>/dev/null || printf '$PROJECT_FOLDER_WARNING %s is not reachable, staying in %s\\n' $quoted \"\$PWD\" >&2; "
 }
 
 /**
@@ -63,7 +64,13 @@ class LinuxSessions(
                 } else {
                     val directory = initialDirectory?.takeIf { it.isNotBlank() && it != session.initialDirectory }
                     val effective = if (directory == null) command else projectCdPrefix(directory) + command
-                    exchange(session, effective, timeoutMs).also { if (directory != null) session.initialDirectory = directory }
+                    exchange(session, effective, timeoutMs).also { result ->
+                        // Only remember the folder once the cd worked, so a folder that
+                        // appears later is still entered on the next call.
+                        if (directory != null && PROJECT_FOLDER_WARNING !in result.stdout) {
+                            session.initialDirectory = directory
+                        }
+                    }
                 }
             }
             if (result != null) return result

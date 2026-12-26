@@ -270,8 +270,11 @@ class ConversationRunner(
         val chat = chats.chat(chatId)
         val agent = current.agents.forChat(chat?.agentId)
         val run = modeRun(chat, agent, current)
-        val toolSettings = runToolSettings(agent, current, run)
+        openCodingTools(chatId, run)
+        // MCP tool names only exist once their server is Ready; the mode adjustment must
+        // see them, or a Daily run would leak MCP tools into the catalog and search.
         tools.awaitReady()
+        val toolSettings = runToolSettings(agent, current, run)
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val history = Compaction.effective(chats.history(chatId))
         check(history.any { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }) { "Nothing to compact yet" }
@@ -334,9 +337,8 @@ class ConversationRunner(
         val chat = chats.chat(chatId)
         val agent = current.agents.forChat(chat?.agentId)
         val run = modeRun(chat, agent, current)
-        // A Coding chat starts with its shell helpers already opened, not behind search_tools.
-        if (run.mode == ChatMode.CODING) openedTools.open(chatId, CODING_OPENED_TOOLS)
-        val toolSettings = runToolSettings(agent, current, run)
+        openCodingTools(chatId, run)
+        var toolSettings = runToolSettings(agent, current, run)
         val self = currentCoroutineContext()[Job]
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
@@ -347,6 +349,11 @@ class ConversationRunner(
                     autoCompactTried = true
                     maybeAutoCompact(chatId)
                 }
+                // MCP tool names only exist once their server is Ready; recompute the mode
+                // adjustment after waiting, or a Daily run leaks MCP into catalog and search
+                // (including a server that only became Ready mid-run).
+                tools.awaitReady()
+                toolSettings = runToolSettings(agent, current, run)
                 when (val outcome = streamRound(chatId, model, agent, toolSettings, run, failedRound)) {
                     is RoundOutcome.Failed -> {
                         val plan = retryPlan(outcome.failure, ++failures) ?: return
@@ -397,7 +404,7 @@ class ConversationRunner(
         run: ModeRun,
         resumed: MessageEntity?,
     ): RoundOutcome {
-        tools.awaitReady()
+        // The caller awaited tool readiness and recomputed the mode adjustment for this round.
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val traits = info.traits
         val options = CompletionOptions(
@@ -445,8 +452,9 @@ class ConversationRunner(
         val chat = chats.chat(chatId)
         val agent = current.agents.forChat(chat?.agentId)
         val run = modeRun(chat, agent, current)
-        val toolSettings = runToolSettings(agent, current, run)
+        openCodingTools(chatId, run)
         tools.awaitReady()
+        val toolSettings = runToolSettings(agent, current, run)
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         return PromptPreview(buildTurns(chatId, agent, toolSettings, run, chats.history(chatId), continuing = "", family = info.family, toolsAvailable = toolsAvailable(info)), toolSpecsFor(info, toolSettings, chatId))
     }
@@ -457,6 +465,11 @@ class ConversationRunner(
 
     private fun runToolSettings(agent: AgentProfile, current: AppSettings, run: ModeRun): ToolSettings =
         agent.tools(current.tools).forMode(run.mode, current.mode, tools.all.map { it.spec.name })
+
+    /** A Coding chat starts with its shell helpers already opened, not behind search_tools. */
+    private fun openCodingTools(chatId: String, run: ModeRun) {
+        if (run.mode == ChatMode.CODING) openedTools.open(chatId, CODING_OPENED_TOOLS)
+    }
 
     private fun toolsAvailable(info: ModelInfo): Boolean =
         info.traits.output != ModelOutput.IMAGE && info.toolUse != false

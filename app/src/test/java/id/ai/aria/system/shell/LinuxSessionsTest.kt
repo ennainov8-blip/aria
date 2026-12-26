@@ -256,6 +256,23 @@ class LinuxSessionsTest {
     }
 
     @Test
+    fun `a missing initial directory is retried once it exists`() = runBlocking {
+        val sessions = sessions()
+        val folder = java.io.File("/tmp/aria-project-retry-${System.nanoTime()}")
+        try {
+            val missing = sessions.run("chat", "echo first", 5_000, initialDirectory = folder.path)
+            assertTrue(missing.stdout, missing.stdout.contains("first"))
+
+            folder.mkdirs()
+            val moved = sessions.run("chat", "pwd", 5_000, initialDirectory = folder.path)
+            assertEquals(folder.path + "\n", moved.stdout)
+        } finally {
+            sessions.closeAll()
+            folder.delete()
+        }
+    }
+
+    @Test
     fun `a new session starts after the registry closed every session`() = runBlocking {
         val sessions = sessions()
         sessions.run("chat", "export GONE=1", 5_000)

@@ -38,8 +38,8 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
             integerProperty("end_line", "Last line to show, 1-based inclusive, default the end of the file", minimum = 1, maximum = Int.MAX_VALUE)
             integerProperty(
                 "max_chars",
-                "Character window for text, default depends on the chat mode (Daily $DEFAULT_MAX_CHARS, Coding $MAX_MAX_CHARS), " +
-                    "clamped to $MIN_MAX_CHARS..$MAX_MAX_CHARS",
+                "Character window for text, capped by the chat mode (Daily $DEFAULT_MAX_CHARS, Coding $MAX_MAX_CHARS) " +
+                    "and clamped to $MIN_MAX_CHARS..$MAX_MAX_CHARS; the mode cap is the default",
                 minimum = MIN_MAX_CHARS,
                 maximum = MAX_MAX_CHARS,
             )
@@ -54,13 +54,13 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome =
         execute(arguments, settings, context.readPathMaxChars)
 
-    private suspend fun execute(arguments: JsonObject, settings: ToolSettings, defaultMaxChars: Int): ToolOutcome {
+    private suspend fun execute(arguments: JsonObject, settings: ToolSettings, maxCharsCap: Int): ToolOutcome {
         val file = files.resolve(arguments.requireString("path"))
         val scope = settings.access.files
         return if (files.isDirectory(file, scope)) {
             listFolder(file, settings)
         } else {
-            readFile(file, arguments, settings, defaultMaxChars)
+            readFile(file, arguments, settings, maxCharsCap)
         }
     }
 
@@ -75,7 +75,7 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
         return ToolOutcome((listOf("${folder.path} (${entries.size} entries)") + lines + more).joinToString("\n"))
     }
 
-    private suspend fun readFile(file: File, arguments: JsonObject, settings: ToolSettings, defaultMaxChars: Int): ToolOutcome {
+    private suspend fun readFile(file: File, arguments: JsonObject, settings: ToolSettings, maxCharsCap: Int): ToolOutcome {
         val scope = settings.access.files
         val mimeType = TextFormats.guessMimeType(file.name)
         if (mimeType.startsWith("image/")) {
@@ -96,7 +96,7 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
                     "inspect part of it with run_command instead",
             )
         }
-        return textPage(file, bytes.decodeToString(), arguments, defaultMaxChars)
+        return textPage(file, bytes.decodeToString(), arguments, maxCharsCap)
     }
 
     private fun tooLarge(file: File, mimeType: String, sizeBytes: Long?): FileAccessException {
@@ -107,7 +107,7 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
         )
     }
 
-    private fun textPage(file: File, text: String, arguments: JsonObject, defaultMaxChars: Int): ToolOutcome {
+    private fun textPage(file: File, text: String, arguments: JsonObject, maxCharsCap: Int): ToolOutcome {
         if (text.isEmpty()) return ToolOutcome("${file.path} is empty")
         // lines() keeps a phantom empty line after a trailing newline; that is not a real line.
         val split = text.lines()
@@ -121,7 +121,9 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
                     "Pick a range within 1..$total.",
             )
         }
-        val maxChars = (arguments.optionalInt("max_chars") ?: defaultMaxChars).coerceIn(MIN_MAX_CHARS, MAX_MAX_CHARS)
+        // The mode window is both the default and the cap for this run.
+        val cap = maxCharsCap.coerceIn(MIN_MAX_CHARS, MAX_MAX_CHARS)
+        val maxChars = (arguments.optionalInt("max_chars") ?: cap).coerceIn(MIN_MAX_CHARS, cap)
         val shown = StringBuilder()
         var shownEnd = start - 1
         for (lineNumber in start..end) {
