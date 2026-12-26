@@ -62,6 +62,15 @@ class DeviceFilesTest {
     }
 
     @Test
+    fun `root directory probe passes the path as the test operand`() {
+        // POSIX test has no -- terminator: `test -d -- /tmp` tests the literal "--" and errors.
+        assertEquals(
+            "if test -d '/data/root only'; then echo directory; else echo other; fi",
+            directoryProbeCommand("/data/root only"),
+        )
+    }
+
+    @Test
     fun `files over the size limit are refused`() = runTest {
         val big = files.workspace.resolve("big.bin").apply { writeBytes(ByteArray(2048)) }
         assertThrows(FileAccessException::class.java) {

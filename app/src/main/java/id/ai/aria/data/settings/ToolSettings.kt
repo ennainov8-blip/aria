@@ -25,8 +25,30 @@ data class ToolSettings(
     fun migrated(): ToolSettings {
         val withPermissions =
             if (legacyDisabled.isEmpty()) this else copy(legacyDisabled = emptySet(), permissions = legacyDisabled.associateWith { ToolPermission.OFF } + permissions)
-        return withPermissions.copy(phoneUse = withPermissions.phoneUse.withCurrentPanelDefaults())
+        val migrated = withPermissions.copy(permissions = withPermissions.permissions.withReadPathMigrated())
+        return migrated.copy(phoneUse = migrated.phoneUse.withCurrentPanelDefaults())
     }
+}
+
+/** Tool names replaced by `read_path`; a stored permission for either must not silently reset to AUTO. */
+internal val READ_PATH_LEGACY_NAMES = listOf("list_files", "read_file")
+
+internal const val READ_PATH_NAME = "read_path"
+
+/** Strictest of [permissions]; the enum is declared strictest first (OFF, ASK, AUTO). */
+internal fun strictestPermission(permissions: Collection<ToolPermission>): ToolPermission? =
+    permissions.minByOrNull { it.ordinal }
+
+/**
+ * Folds stored `list_files`/`read_file` permissions into `read_path`, taking the strictest, unless
+ * `read_path` already has a stored permission. Legacy keys are dropped either way.
+ */
+internal fun Map<String, ToolPermission>.withReadPathMigrated(): Map<String, ToolPermission> {
+    val legacy = READ_PATH_LEGACY_NAMES.mapNotNull { this[it] }
+    if (legacy.isEmpty()) return this
+    val withoutLegacy = this - READ_PATH_LEGACY_NAMES.toSet()
+    if (READ_PATH_NAME in this) return withoutLegacy
+    return withoutLegacy + (READ_PATH_NAME to strictestPermission(legacy)!!)
 }
 
 @Serializable

@@ -13,6 +13,13 @@ class FileAccessException(message: String) : IllegalStateException(message)
 
 data class FileEntry(val name: String, val isDirectory: Boolean, val sizeBytes: Long, val modifiedAt: Long)
 
+/**
+ * Root probe for [DeviceFiles.isDirectory]. No `--` terminator: POSIX `test` does not know one and
+ * would test the literal `--` instead of the path. The path is absolute and shell-quoted.
+ */
+internal fun directoryProbeCommand(path: String): String =
+    "if test -d ${RootFileStreams.quoted(path)}; then echo directory; else echo other; fi"
+
 class DeviceFiles(
     workspace: File,
     attachments: File,
@@ -55,7 +62,7 @@ class DeviceFiles(
         requireAllowed(file, scope, write = false)
         if (file.isDirectory) return true
         if (file.isFile || scope != FileScope.ROOT) return false
-        val probe = root.run("if test -d -- ${RootFileStreams.quoted(file.path)}; then echo directory; else echo other; fi")
+        val probe = root.run(directoryProbeCommand(file.path))
         return probe.trim() == STAT_DIRECTORY_TYPE
     }
 

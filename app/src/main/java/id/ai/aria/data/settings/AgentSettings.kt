@@ -28,7 +28,16 @@ data class AgentProfile(
     val toolPermissions: Map<String, ToolPermission> = emptyMap(),
     val voice: AgentVoice = AgentVoice(),
 ) {
-    fun tools(base: ToolSettings): ToolSettings = base.copy(permissions = base.permissions + toolPermissions)
+    fun tools(base: ToolSettings): ToolSettings {
+        val merged = base.permissions + toolPermissions
+        if (READ_PATH_NAME in toolPermissions) return base.copy(permissions = merged)
+        val agentLegacy = READ_PATH_LEGACY_NAMES.mapNotNull { toolPermissions[it] }
+        if (agentLegacy.isEmpty()) return base.copy(permissions = merged.withReadPathMigrated())
+        // The agent's legacy permission may tighten the global read_path, never loosen it.
+        val candidates = agentLegacy + listOfNotNull(base.permissions[READ_PATH_NAME])
+        val effective = merged - READ_PATH_LEGACY_NAMES.toSet() + (READ_PATH_NAME to strictestPermission(candidates)!!)
+        return base.copy(permissions = effective)
+    }
 
     companion object {
         const val MAIN_AGENT_ID = "main"
