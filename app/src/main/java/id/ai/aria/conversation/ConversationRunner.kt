@@ -481,7 +481,9 @@ class ConversationRunner(
     /**
      * Runs the round's tool calls. [toolSettings] is recomputed for every call against the
      * live registry, so tools that only became visible after the round started (an MCP server
-     * finishing loading past the await timeout) still get the mode's visibility applied.
+     * finishing loading past the await timeout) still get the mode's visibility applied —
+     * including once more after approval and the lock gate, which suspend and can let a
+     * server finish loading in between.
      */
     private suspend fun runTools(chatId: String, round: StreamingDraft, toolSettings: () -> ToolSettings, run: ModeRun): Boolean {
         for (call in round.toolCalls) {
@@ -499,7 +501,11 @@ class ConversationRunner(
                         readPathMaxChars = run.profile.readPathMaxChars,
                         projectPath = run.projectPath.takeIf { run.mode == ChatMode.CODING },
                     )
-                    tools.run(call, settings, context, openedTools.opened(chatId), run.profile.toolResultMaxChars)
+                    // Last recompute, with no suspension between it and the registry's
+                    // permission/search check inside run: approval and the gate above can
+                    // take long enough for an MCP server to become Ready, and the settings
+                    // from before them would not name its tools to hide them in Daily.
+                    tools.run(call, toolSettings(), context, openedTools.opened(chatId), run.profile.toolResultMaxChars)
                 } else {
                     ToolOutcome.error(LOCKED_REFUSAL)
                 }

@@ -220,9 +220,13 @@ class ModeProfileApplyTest {
 
     @Test
     fun `mcp ready after the await timeout is hidden by recomputing at tool time`() = runBlocking {
-        // awaitReady gives up after its timeout while a server is still Loading; the round's
-        // settings then cannot name the MCP tools. If the server becomes Ready during
-        // streaming, the stale settings would leak it through search_tools.
+        // awaitReady gives up after its timeout while a server is still Loading; settings
+        // computed then cannot name the MCP tools. The server can become Ready at any later
+        // suspension — during streaming, or while approval and the lock gate wait — so the
+        // settings that decide execution are recomputed right before the registry runs the
+        // call, with no suspension in between. (runTools itself is private with no test
+        // harness; this pins the contract its recompute relies on, and proves the stale
+        // settings really would leak.)
         val source = object : ToolSource {
             var ready = false
             override fun tools(): List<Tool> =
@@ -241,12 +245,15 @@ class ModeProfileApplyTest {
             sources = listOf(source),
         )
 
-        val roundSettings = ToolSettings().forMode(ChatMode.DAILY, dailyDefault, lateRegistry.all.map { it.spec.name })
+        // Settings at the start of the tool call, used for the unopened/approval decisions
+        // while the server is still Loading.
+        val approvalSettings = ToolSettings().forMode(ChatMode.DAILY, dailyDefault, lateRegistry.all.map { it.spec.name })
+        // Approval and the lock gate suspend here; the server becomes Ready meanwhile.
         source.ready = true
-        // The stale round settings really would leak: search finds the MCP tool.
-        assertEquals(listOf("mcp_docs_search"), lateRegistry.searchDeferred("docs search", roundSettings, opened))
+        // The pre-approval settings really would leak: search finds the MCP tool.
+        assertEquals(listOf("mcp_docs_search"), lateRegistry.searchDeferred("docs search", approvalSettings, opened))
 
-        // runTools recomputes the mode adjustment per tool call, against the live registry.
+        // runTools recomputes once more after approval+gate, immediately before tools.run.
         val toolTimeSettings = ToolSettings().forMode(ChatMode.DAILY, dailyDefault, lateRegistry.all.map { it.spec.name })
         val searchOutcome = lateRegistry.run(
             ToolCall("1", "search_tools", """{"query":"docs search"}"""),
@@ -264,6 +271,17 @@ class ModeProfileApplyTest {
             opened,
         )
         assertTrue(mcpOutcome.isError)
+
+        // Even a tool opened earlier in this chat (say under Coding) does not execute in
+        // Daily once the recomputed settings name it OFF.
+        opened += "mcp_docs_search"
+        val openedOutcome = lateRegistry.run(
+            ToolCall("3", "mcp_docs_search", "{}"),
+            toolTimeSettings,
+            ToolContext("chat"),
+            opened,
+        )
+        assertTrue(openedOutcome.isError)
     }
 
     @Test
