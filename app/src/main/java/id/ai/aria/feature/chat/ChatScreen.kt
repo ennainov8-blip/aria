@@ -15,7 +15,9 @@ import androidx.compose.material3.TextButton
 import id.ai.aria.data.changes.ReplyChanges
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -459,6 +461,9 @@ fun ChatScreen(
     }
 }
 
+// OptIn for rememberLazyListState(cacheWindow = …): experimental in
+// foundation 1.13.0-alpha01, where LazyColumn has no cacheWindow parameter.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessageList(
     messages: List<ChatItem>,
@@ -490,7 +495,7 @@ fun MessageList(
     val handoffTargetId = if (avatarHandoff?.isActive == true) messages.firstOrNull { it is ChatItem.Reply }?.id else null
     val newestId = messages.lastOrNull()?.id
     val newestUserId = messages.lastOrNull { it is ChatItem.User }?.id
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(cacheWindow = ChatCacheWindow)
     val anchor = rememberScrollAnchor(listState)
     val atBottom by remember(anchor) { derivedStateOf { anchor.isAtBottom } }
     val scope = rememberCoroutineScope()
@@ -653,6 +658,23 @@ private fun LazyListState.versionJump(from: String, target: String): VersionJump
 
 private fun DictationControls.listeningLevel(): Float? =
     (state as? DictationState.Recording)?.let { it.levels.lastOrNull() ?: 0f }
+
+// A reply is one LazyColumn item that can be far taller than the viewport,
+// so composing/measuring it on the frame it enters reads as scroll jank.
+// Ahead/behind are relative to the scroll direction, not to item order, so
+// with reverseLayout the same symmetric window prefetches older messages
+// while scrolling up into history and newer ones while scrolling back down,
+// and retains half a viewport of just-passed items either way so reversing
+// direction does not recompose them. Non-scroll caching refills the ahead
+// window while idle (including first composition), spreading the cost over
+// pausable prefetch frames instead of the scroll frame. This moves and
+// spreads the measure cost, it does not remove it, and the behind window
+// keeps that half viewport composed (memory) longer than the default.
+private val ChatCacheWindow = LazyLayoutCacheWindow(
+    aheadFraction = 0.5f,
+    behindFraction = 0.5f,
+    isNonScrollCachingEnabled = true,
+)
 
 private const val FOCUS_FLASH_MS = 1_600
 private val FOCUS_CORNER = 20.dp
