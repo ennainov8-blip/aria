@@ -338,7 +338,6 @@ class ConversationRunner(
         val agent = current.agents.forChat(chat?.agentId)
         val run = modeRun(chat, agent, current)
         openCodingTools(chatId, run)
-        var toolSettings = runToolSettings(agent, current, run)
         val self = currentCoroutineContext()[Job]
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
@@ -353,7 +352,7 @@ class ConversationRunner(
                 // adjustment after waiting, or a Daily run leaks MCP into catalog and search
                 // (including a server that only became Ready mid-run).
                 tools.awaitReady()
-                toolSettings = runToolSettings(agent, current, run)
+                val toolSettings = runToolSettings(agent, current, run)
                 when (val outcome = streamRound(chatId, model, agent, toolSettings, run, failedRound)) {
                     is RoundOutcome.Failed -> {
                         val plan = retryPlan(outcome.failure, ++failures) ?: return
@@ -364,7 +363,9 @@ class ConversationRunner(
                         failures = 0
                         failedRound = null
                         val answered = outcome.draft.toolCalls.isEmpty()
-                        val endsTurn = !answered && runTools(chatId, outcome.draft, toolSettings, run)
+                        // Recomputed per tool call: a server that became Ready after the
+                        // await timeout, during streaming, must still be hidden in Daily.
+                        val endsTurn = !answered && runTools(chatId, outcome.draft, { runToolSettings(agent, current, run) }, run)
                         val finishing = answered || endsTurn
                         val queued = takeQueue(chatId, release = self.takeIf { finishing })
                         if (queued.isNotEmpty()) {
@@ -477,12 +478,18 @@ class ConversationRunner(
     private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings, chatId: String): List<ToolSpec> =
         if (!toolsAvailable(info)) emptyList() else tools.specs(toolSettings, openedTools.opened(chatId))
 
-    private suspend fun runTools(chatId: String, round: StreamingDraft, toolSettings: ToolSettings, run: ModeRun): Boolean {
+    /**
+     * Runs the round's tool calls. [toolSettings] is recomputed for every call against the
+     * live registry, so tools that only became visible after the round started (an MCP server
+     * finishing loading past the await timeout) still get the mode's visibility applied.
+     */
+    private suspend fun runTools(chatId: String, round: StreamingDraft, toolSettings: () -> ToolSettings, run: ModeRun): Boolean {
         for (call in round.toolCalls) {
+            val settings = toolSettings()
             // An unopened deferred tool is rejected by the registry; do not ask approval
             // or apply the lock gate for a call that will not run.
-            val unopened = tools.isUnopenedDeferred(call.name, toolSettings, openedTools.opened(chatId))
-            val outcome = if (unopened || isApproved(chatId, round, call, toolSettings)) {
+            val unopened = tools.isUnopenedDeferred(call.name, settings, openedTools.opened(chatId))
+            val outcome = if (unopened || isApproved(chatId, round, call, settings)) {
                 publish(chatId, round.copy(runningCallIds = setOf(call.id)))
                 if (unopened || gate.admit(call.name)) {
                     val context = ToolContext(
@@ -492,7 +499,7 @@ class ConversationRunner(
                         readPathMaxChars = run.profile.readPathMaxChars,
                         projectPath = run.projectPath.takeIf { run.mode == ChatMode.CODING },
                     )
-                    tools.run(call, toolSettings, context, openedTools.opened(chatId), run.profile.toolResultMaxChars)
+                    tools.run(call, settings, context, openedTools.opened(chatId), run.profile.toolResultMaxChars)
                 } else {
                     ToolOutcome.error(LOCKED_REFUSAL)
                 }

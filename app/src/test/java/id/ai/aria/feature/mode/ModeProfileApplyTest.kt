@@ -6,8 +6,11 @@ import id.ai.aria.data.settings.ModeSettings
 import id.ai.aria.data.settings.ShellMode
 import id.ai.aria.data.settings.ToolPermission
 import id.ai.aria.data.settings.ToolSettings
+import id.ai.aria.llm.ToolCall
 import id.ai.aria.llm.ToolSpec
+import id.ai.aria.tools.SearchToolsTool
 import id.ai.aria.tools.Tool
+import id.ai.aria.tools.ToolContext
 import id.ai.aria.tools.ToolOutcome
 import id.ai.aria.tools.ToolRegistry
 import id.ai.aria.tools.ToolSource
@@ -213,6 +216,54 @@ class ModeProfileApplyTest {
         assertFalse("mcp_docs_search" in loadingRegistry.deferredCatalog(settings, emptySet()).map { it.name })
         assertTrue(loadingRegistry.searchDeferred("docs search", settings, emptySet()).isEmpty())
         assertEquals(listOf("set_alarm"), loadingRegistry.searchDeferred("alarm", settings, emptySet()))
+    }
+
+    @Test
+    fun `mcp ready after the await timeout is hidden by recomputing at tool time`() = runBlocking {
+        // awaitReady gives up after its timeout while a server is still Loading; the round's
+        // settings then cannot name the MCP tools. If the server becomes Ready during
+        // streaming, the stale settings would leak it through search_tools.
+        val source = object : ToolSource {
+            var ready = false
+            override fun tools(): List<Tool> =
+                if (ready) listOf(fakeTool("mcp_docs_search", "Searches the docs. (MCP server docs)")) else emptyList()
+            override suspend fun awaitReady() = Unit // timed out, still loading
+        }
+        lateinit var lateRegistry: ToolRegistry
+        val opened = mutableSetOf<String>()
+        val searchTool = SearchToolsTool(
+            registryProvider = { lateRegistry },
+            openedProvider = { opened },
+            onOpened = { _, names -> opened += names },
+        )
+        lateRegistry = ToolRegistry(
+            listOf(searchTool, fakeTool("set_alarm", "Sets an alarm in the phone clock app.")),
+            sources = listOf(source),
+        )
+
+        val roundSettings = ToolSettings().forMode(ChatMode.DAILY, dailyDefault, lateRegistry.all.map { it.spec.name })
+        source.ready = true
+        // The stale round settings really would leak: search finds the MCP tool.
+        assertEquals(listOf("mcp_docs_search"), lateRegistry.searchDeferred("docs search", roundSettings, opened))
+
+        // runTools recomputes the mode adjustment per tool call, against the live registry.
+        val toolTimeSettings = ToolSettings().forMode(ChatMode.DAILY, dailyDefault, lateRegistry.all.map { it.spec.name })
+        val searchOutcome = lateRegistry.run(
+            ToolCall("1", "search_tools", """{"query":"docs search"}"""),
+            toolTimeSettings,
+            ToolContext("chat"),
+            opened,
+        )
+        assertTrue(searchOutcome.content, searchOutcome.content.contains("No additional tools matched"))
+        assertTrue(opened.isEmpty())
+
+        val mcpOutcome = lateRegistry.run(
+            ToolCall("2", "mcp_docs_search", "{}"),
+            toolTimeSettings,
+            ToolContext("chat"),
+            opened,
+        )
+        assertTrue(mcpOutcome.isError)
     }
 
     @Test

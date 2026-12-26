@@ -1,7 +1,9 @@
 package id.ai.aria.data.settings
 
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ToolPermissionMigrationTest {
@@ -71,6 +73,34 @@ class ToolPermissionMigrationTest {
         // Groups the mode switch never wrote keep their stored permission.
         assertEquals(ToolPermission.OFF, migrated.permissions["web_search"])
         assertEquals(ToolPermission.OFF, migrated.permissions["mcp_docs_search"])
+    }
+
+    @Test
+    fun `a fresh install keeps the first manual off across save and reload`() {
+        // No stored data yet: the defaults a fresh install starts from are already migrated,
+        // so the first OFF the user saves is manual and must survive the next load.
+        val json = Json { ignoreUnknownKeys = true }
+        val saved = freshToolSettings().withPermission("run_command", ToolPermission.OFF)
+        val reloaded = json.decodeFromString(
+            ToolSettings.serializer(),
+            json.encodeToString(ToolSettings.serializer(), saved),
+        ).migrated()
+
+        assertEquals(ToolPermission.OFF, reloaded.permissions["run_command"])
+    }
+
+    @Test
+    fun `stored settings without the marker still migrate exactly once`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val stored = """{"permissions":{"run_command":"OFF","web_search":"OFF"}}"""
+
+        val migrated = json.decodeFromString(ToolSettings.serializer(), stored).migrated()
+        assertFalse("run_command" in migrated.permissions)
+        assertEquals(ToolPermission.OFF, migrated.permissions["web_search"])
+        assertTrue(migrated.modeOffMigrated)
+
+        val manualOff = migrated.withPermission("run_command", ToolPermission.OFF).migrated()
+        assertEquals(ToolPermission.OFF, manualOff.permissions["run_command"])
     }
 
     @Test

@@ -37,6 +37,13 @@ data class ToolSettings(
 }
 
 /**
+ * Defaults for an install with nothing stored yet (or unreadable stored data). Already
+ * migrated: there are no legacy mode-written OFF entries to clear, so the first OFF the
+ * user saves is manual and must not be cleared on the next load.
+ */
+internal fun freshToolSettings(): ToolSettings = ToolSettings(modeOffMigrated = true)
+
+/**
  * Tools whose OFF entry older builds wrote when a mode switch went off (shell and phone
  * control). Mode visibility is computed per run now, so a stored OFF for these can only be a
  * manual choice — except the ones those builds already wrote, cleared once by [migrated].

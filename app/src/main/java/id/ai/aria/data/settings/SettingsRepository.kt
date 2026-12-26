@@ -245,12 +245,12 @@ class SettingsRepository(
     }
 
     private fun decodeTools(encrypted: String?): ToolSettings {
-        if (encrypted == null) return ToolSettings()
+        if (encrypted == null) return freshToolSettings()
         return try {
-            toolsCache.of(encrypted) { decodeOrDefault(cipher.decrypt(it), ToolSettings.serializer(), ToolSettings()).migrated() }
+            toolsCache.of(encrypted) { decodeOrDefault(cipher.decrypt(it), ToolSettings.serializer(), freshToolSettings()).migrated() }
         } catch (e: GeneralSecurityException) {
             Log.e(TAG, "Tool settings could not be decrypted, using defaults", e)
-            ToolSettings()
+            freshToolSettings()
         }
     }
 
