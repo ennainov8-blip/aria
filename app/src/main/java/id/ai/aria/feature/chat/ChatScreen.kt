@@ -550,7 +550,10 @@ fun MessageList(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp + topPadding, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.Bottom),
         ) {
-            items(messages.asReversed(), key = { it.id }) { item ->
+            // contentType lets LazyColumn recycle compositions per message
+            // kind instead of rebuilding a reply's markdown tree in a slot
+            // that previously held a user bubble (and vice versa).
+            items(messages.asReversed(), key = { it.id }, contentType = { it::class }) { item ->
                 val keepingPlace = remember(anchor, item.id) { anchor.keepingPlace(item.id) }
                 val placed = Modifier
                     .animateItem(fadeOutSpec = null, placementSpec = null)
