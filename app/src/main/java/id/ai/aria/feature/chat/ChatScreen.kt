@@ -555,8 +555,10 @@ fun MessageList(
             // that previously held a user bubble (and vice versa).
             items(messages.asReversed(), key = { it.id }, contentType = { it::class }) { item ->
                 val keepingPlace = remember(anchor, item.id) { anchor.keepingPlace(item.id) }
+                // No animateItem: its default fade-in replays as items enter
+                // the viewport while scrolling, which reads as flicker on
+                // large user bubbles. Fade-out/placement were already off.
                 val placed = Modifier
-                    .animateItem(fadeOutSpec = null, placementSpec = null)
                     .then(anchor.shifted)
                     .then(if (item.id == newestId) keepingPlace else Modifier)
                     .then(
