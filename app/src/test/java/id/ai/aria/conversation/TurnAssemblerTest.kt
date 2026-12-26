@@ -155,7 +155,7 @@ class TurnAssemblerTest {
 
     @Test
     fun `images from tool results follow the tool turns as one user turn`() {
-        val calls = listOf(ToolCall("a", "read_file", "{}"), ToolCall("b", "read_file", "{}"))
+        val calls = listOf(ToolCall("a", "read_path", "{}"), ToolCall("b", "read_path", "{}"))
         val turns = assemble(
             listOf(
                 row(MessageRole.USER, "что на фото?"),

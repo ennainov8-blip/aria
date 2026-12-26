@@ -17,7 +17,7 @@ class ToolOutputOverflow(
         val saved = withContext(Dispatchers.IO) { save(call, content) }
         val headChars = maxChars * HEAD_SHARE / SHARE_TOTAL
         val tailChars = maxChars - headChars
-        val where = saved?.let { "The full output (${content.length} characters) is saved in ${it.path}: read the parts you need with read_file and an offset." }
+        val where = saved?.let { "The full output (${content.length} characters) is saved in ${it.path}: read the parts you need with read_path, using start_line to continue." }
             ?: "The middle ${content.length - maxChars} characters were dropped."
         val bounded = content.take(headChars) + "\n\n…[output cut, $where]…\n\n" + content.takeLast(tailChars)
         return outcome.copy(content = bounded)

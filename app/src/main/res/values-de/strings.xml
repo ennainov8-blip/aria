@@ -398,15 +398,12 @@
     <string name="tools_fetch_backend_custom_hint">Jede Reader-API, die die Seitenadresse in ihrer URL entgegennimmt. {url} wird durch die Seitenadresse ersetzt, fehlt es, wird die Adresse hinten angehängt.</string>
     <string name="tools_fetch_api_key">API-Schlüssel (optional)</string>
     <string name="tools_fetch_custom_url">Reader-URL</string>
-    <string name="tools_list_files_title">Ordner durchsuchen</string>
-    <string name="tools_list_files_summary">Listet auf, was in einem Ordner liegt</string>
-    <string name="tools_read_file_title">Dateien lesen</string>
-    <string name="tools_read_file_summary">Liest Textdateien und sieht sich Bilder an</string>
+    <string name="tools_read_path_title">Dateien lesen</string>
+    <string name="tools_read_path_summary">Liest Textdateien und sieht sich Bilder an</string>
     <string name="tools_write_file_title">Dateien schreiben</string>
     <string name="tools_write_file_summary">Erstellt und bearbeitet Textdateien</string>
     <string name="tools_send_files_title">Dateien senden</string>
     <string name="tools_send_files_summary">Zeigt Bilder und Dateien vom Handy direkt im Chat</string>
-    <string name="chat_tool_list_files">Ordner %1$s</string>
     <string name="chat_tool_reading_file">Liest %1$s</string>
     <string name="chat_tool_file">Datei %1$s</string>
     <string name="chat_tool_writing_file">Schreibt %1$s</string>

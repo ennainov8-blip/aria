@@ -400,15 +400,12 @@
     <string name="tools_fetch_backend_custom_hint">Cualquier API lectora que reciba la dirección de la página en su URL. {url} se sustituye por la dirección de la página; si no está, la dirección se añade al final.</string>
     <string name="tools_fetch_api_key">Clave de API (opcional)</string>
     <string name="tools_fetch_custom_url">URL del lector</string>
-    <string name="tools_list_files_title">Explorar carpetas</string>
-    <string name="tools_list_files_summary">Lista lo que hay dentro de una carpeta</string>
-    <string name="tools_read_file_title">Lectura de archivos</string>
-    <string name="tools_read_file_summary">Lee archivos de texto y mira imágenes</string>
+    <string name="tools_read_path_title">Lectura de archivos</string>
+    <string name="tools_read_path_summary">Lee archivos de texto y mira imágenes</string>
     <string name="tools_write_file_title">Escritura de archivos</string>
     <string name="tools_write_file_summary">Crea y edita archivos de texto</string>
     <string name="tools_send_files_title">Envío de archivos</string>
     <string name="tools_send_files_summary">Muestra imágenes y archivos del teléfono directamente en el chat</string>
-    <string name="chat_tool_list_files">Carpeta %1$s</string>
     <string name="chat_tool_reading_file">Leyendo %1$s</string>
     <string name="chat_tool_file">Archivo %1$s</string>
     <string name="chat_tool_writing_file">Escribiendo %1$s</string>

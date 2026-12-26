@@ -90,7 +90,7 @@ The project is at version 0.8, so expect some rough edges. Bug reports are welco
 | `memory_save`, `memory_update`, `memory_delete`, `memory_search` | Manage and search memories | Auto |
 | `run_command` | Shell command in the sandbox, Termux, Shizuku or root | Ask |
 | `run_python` | Python 3.13 script, standard library only | Ask |
-| `list_files`, `read_file` | Browse and read files inside the allowed scope | Auto |
+| `read_path` | Browse folders and read files inside the allowed scope | Auto |
 | `write_file` | Write or append text | Ask |
 | `send_files` | Show phone files and images in the chat | Auto |
 | `set_reminder`, `list_reminders`, `cancel_reminder` | Reminders that notify you and open the chat | Auto |

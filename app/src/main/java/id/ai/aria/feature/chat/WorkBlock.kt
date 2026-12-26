@@ -25,8 +25,7 @@ import com.composables.icons.materialsymbols.rounded.Shield_question
 import id.ai.aria.R
 import id.ai.aria.tools.files.EditFileTool
 import id.ai.aria.tools.ReadScreenTool
-import id.ai.aria.tools.files.ListFilesTool
-import id.ai.aria.tools.files.ReadFileTool
+import id.ai.aria.tools.files.ReadPathTool
 import id.ai.aria.tools.files.SendFilesTool
 import id.ai.aria.tools.files.WriteFileTool
 import id.ai.aria.tools.optionalArray
@@ -214,8 +213,7 @@ private data class ToolLook(val icon: ImageVector, val title: UiText) {
                 ShowChartTool.NAME -> UiText.Resource(R.string.chat_tool_chart, listOf(args.optionalString("title").orEmpty()))
                 ShowDiagramTool.NAME -> UiText.Resource(R.string.chat_tool_diagram, listOf(args.optionalString("title").orEmpty()))
                 RunPythonTool.NAME -> UiText.Resource(if (running) R.string.chat_tool_running_python else R.string.chat_tool_python)
-                ListFilesTool.NAME -> UiText.Resource(R.string.chat_tool_list_files, listOf(fileName(args.optionalString("path"))))
-                ReadFileTool.NAME -> UiText.Resource(
+                ReadPathTool.NAME -> UiText.Resource(
                     if (running) R.string.chat_tool_reading_file else R.string.chat_tool_file,
                     listOf(fileName(args.optionalString("path"))),
                 )

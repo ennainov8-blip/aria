@@ -412,15 +412,12 @@
     <string name="tools_fetch_api_key">API 密钥 (可选)</string>
     <string name="tools_fetch_custom_url">阅读器 URL</string>
     <string name="tools_fetch_custom_url_placeholder" translatable="false">https://reader.example.com/{url}</string>
-    <string name="tools_list_files_title">浏览文件夹</string>
-    <string name="tools_list_files_summary">列出文件夹中的内容</string>
-    <string name="tools_read_file_title">读取文件</string>
-    <string name="tools_read_file_summary">读取文本文件并查看图片</string>
+    <string name="tools_read_path_title">读取文件</string>
+    <string name="tools_read_path_summary">读取文本文件并查看图片</string>
     <string name="tools_write_file_title">写入文件</string>
     <string name="tools_write_file_summary">创建和编辑文本文件</string>
     <string name="tools_send_files_title">发送文件</string>
     <string name="tools_send_files_summary">在聊天中直接显示手机里的图片和文件</string>
-    <string name="chat_tool_list_files">文件夹 %1$s</string>
     <string name="chat_tool_reading_file">正在读取 %1$s</string>
     <string name="chat_tool_file">文件 %1$s</string>
     <string name="chat_tool_writing_file">正在写入 %1$s</string>

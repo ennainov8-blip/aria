@@ -151,6 +151,7 @@ class ToolRegistry(
             "web_search",
             "read_webpage",
             "run_command",
+            "read_path",
             "write_file",
             "edit_file",
             "send_files",

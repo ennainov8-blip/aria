@@ -177,7 +177,7 @@ class ContextDietTest {
     @Test
     fun `a spill path from tool output overflow is carried in the notice`() {
         val spill = "The full output (9000 characters) is saved in /data/user/0/id.ai.aria/files/workspace/.tool-output/run_command-abc.txt: " +
-            "read the parts you need with read_file and an offset."
+            "read the parts you need with read_path, using start_line to continue."
         val history = mutableListOf(row(MessageRole.USER, "mulai"))
         history += row(MessageRole.TOOL, spill + "\n" + "y".repeat(5_000))
         repeat(29) { history += row(MessageRole.TOOL, "x".repeat(5_000)) }

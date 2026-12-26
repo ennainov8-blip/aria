@@ -133,11 +133,11 @@ Hasil fase: model hanya melihat 15 core tool + katalog deferred; tool deferred b
   - Path gambar → attachment seperti `read_file` sekarang.
   - File di atas 4 MB atau terdeteksi biner (byte NUL pada 8 KB pertama) → error yang menyebut ukuran/jenis dan menyarankan `run_command` untuk memeriksa sebagian.
 
-- [ ] **Step 1: Tulis test gagal** — folder, file teks utuh, file teks terpotong jendela, rentang baris valid, dan Review Focus #3: file biner, file > 4 MB, `start_line > end_line`, `start_line` di luar rentang. Pakai fake/temp dir mengikuti pola test file yang sudah ada (`app/src/test/java/id/ai/aria/data/files/FileLibraryTest.kt` sebagai rujukan pola).
-- [ ] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.tools.files.ReadPathToolTest"`, Expected: FAIL.
-- [ ] **Step 3: Implementasikan** `ReadPathTool` dengan memakai ulang jalur `DeviceFiles.withLocalCopy` yang dipakai `ReadFileTool`; hapus `ListFilesTool`/`ReadFileTool` dan semua referensinya (cari `list_files`/`read_file` di seluruh `app/src/main`, termasuk `ui/components/ToolCatalog.kt` dan string resource yang menyebut nama tool — nama di UI mengikuti `read_path`, teks bantuan diperbarui, terjemahan bahasa lain boleh menyusul dan dicatat di laporan fase).
-- [ ] **Step 4: Jalankan test task ini + test penuh**, pastikan lolos; tambahkan assert di `ToolRegistryTierTest` bahwa `CORE_TOOL_NAMES` persis 15 nama Global Constraints.
-- [ ] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(tools): merge list_files/read_file into read_path`.
+- [x] **Step 1: Tulis test gagal** — folder, file teks utuh, file teks terpotong jendela, rentang baris valid, dan Review Focus #3: file biner, file > 4 MB, `start_line > end_line`, `start_line` di luar rentang. Pakai fake/temp dir mengikuti pola test file yang sudah ada (`app/src/test/java/id/ai/aria/data/files/FileLibraryTest.kt` sebagai rujukan pola).
+- [x] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.tools.files.ReadPathToolTest"`, Expected: FAIL.
+- [x] **Step 3: Implementasikan** `ReadPathTool` dengan memakai ulang jalur `DeviceFiles.withLocalCopy` yang dipakai `ReadFileTool`; hapus `ListFilesTool`/`ReadFileTool` dan semua referensinya (cari `list_files`/`read_file` di seluruh `app/src/main`, termasuk `ui/components/ToolCatalog.kt` dan string resource yang menyebut nama tool — nama di UI mengikuti `read_path`, teks bantuan diperbarui, terjemahan bahasa lain boleh menyusul dan dicatat di laporan fase).
+- [x] **Step 4: Jalankan test task ini + test penuh**, pastikan lolos; tambahkan assert di `ToolRegistryTierTest` bahwa `CORE_TOOL_NAMES` persis 15 nama Global Constraints.
+- [x] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(tools): merge list_files/read_file into read_path`.
 
 ### Task 4: Wiring per chat — katalog di system prompt, state tool terbuka, penolakan tool belum dibuka
 

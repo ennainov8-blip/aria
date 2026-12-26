@@ -113,7 +113,7 @@ class ToolRegistryTierTest {
     }
 
     @Test
-    fun `core tool names are the 14 existing core tools`() {
+    fun `core tool names are exactly the 15 core tools`() {
         assertEquals(
             setOf(
                 "search_tools",
@@ -125,6 +125,7 @@ class ToolRegistryTierTest {
                 "web_search",
                 "read_webpage",
                 "run_command",
+                "read_path",
                 "write_file",
                 "edit_file",
                 "send_files",

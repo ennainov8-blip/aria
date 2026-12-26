@@ -50,6 +50,15 @@ class DeviceFiles(
         }
     }
 
+    /** True only for a folder; a missing or unreadable path is false so the read path reports it. */
+    suspend fun isDirectory(file: File, scope: FileScope): Boolean {
+        requireAllowed(file, scope, write = false)
+        if (file.isDirectory) return true
+        if (file.isFile || scope != FileScope.ROOT) return false
+        val probe = root.run("if test -d -- ${RootFileStreams.quoted(file.path)}; then echo directory; else echo other; fi")
+        return probe.trim() == STAT_DIRECTORY_TYPE
+    }
+
     suspend fun <T> withLocalCopy(file: File, scope: FileScope, maxBytes: Long, block: suspend (File) -> T): T {
         requireAllowed(file, scope, write = false)
         val direct = withContext(Dispatchers.IO) { file.isFile && file.canRead() }

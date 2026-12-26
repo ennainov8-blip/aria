@@ -404,15 +404,12 @@
     <string name="tools_fetch_backend_custom_hint">Любой API-ридер, который берёт адрес страницы в URL. {url} заменяется на адрес страницы, без него адрес дописывается в конец.</string>
     <string name="tools_fetch_api_key">API-ключ (необязательно)</string>
     <string name="tools_fetch_custom_url">Адрес ридера</string>
-    <string name="tools_list_files_title">Просмотр папок</string>
-    <string name="tools_list_files_summary">Показывает, что лежит в папке</string>
-    <string name="tools_read_file_title">Чтение файлов</string>
-    <string name="tools_read_file_summary">Читает текстовые файлы и смотрит картинки</string>
+    <string name="tools_read_path_title">Чтение файлов</string>
+    <string name="tools_read_path_summary">Читает текстовые файлы и смотрит картинки</string>
     <string name="tools_write_file_title">Запись файлов</string>
     <string name="tools_write_file_summary">Создаёт и правит текстовые файлы</string>
     <string name="tools_send_files_title">Отправка файлов</string>
     <string name="tools_send_files_summary">Показывает картинки и файлы с телефона прямо в чате</string>
-    <string name="chat_tool_list_files">Папка %1$s</string>
     <string name="chat_tool_reading_file">Читаю %1$s</string>
     <string name="chat_tool_file">Файл %1$s</string>
     <string name="chat_tool_writing_file">Записываю %1$s</string>

@@ -51,8 +51,7 @@ import id.ai.aria.tools.chats.ExportChatTool
 import id.ai.aria.tools.chats.ListChatsTool
 import id.ai.aria.tools.chats.ReadChatTool
 import id.ai.aria.tools.chats.SearchMessagesTool
-import id.ai.aria.tools.files.ListFilesTool
-import id.ai.aria.tools.files.ReadFileTool
+import id.ai.aria.tools.files.ReadPathTool
 import id.ai.aria.tools.files.SendFilesTool
 import id.ai.aria.tools.files.WriteFileTool
 import id.ai.aria.tools.memory.MemoryDeleteTool
@@ -128,8 +127,7 @@ object ToolCatalog {
         RunCommandTool.NAME to known(ToolCategory.SYSTEM, MaterialSymbols.Rounded.Terminal, R.string.tools_run_command_title, R.string.tools_run_command_summary),
         StopCommandTool.NAME to known(ToolCategory.SYSTEM, MaterialSymbols.Rounded.Stop_circle, R.string.tools_stop_command_title, R.string.tools_stop_command_summary),
         RunPythonTool.NAME to known(ToolCategory.SYSTEM, MaterialSymbols.Rounded.Code, R.string.tools_run_python_title, R.string.tools_run_python_summary),
-        ListFilesTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Folder_open, R.string.tools_list_files_title, R.string.tools_list_files_summary),
-        ReadFileTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Description, R.string.tools_read_file_title, R.string.tools_read_file_summary),
+        ReadPathTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Folder_open, R.string.tools_read_path_title, R.string.tools_read_path_summary),
         WriteFileTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Edit_document, R.string.tools_write_file_title, R.string.tools_write_file_summary),
         EditFileTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Edit_note, R.string.tools_edit_file_title, R.string.tools_edit_file_summary),
         SendFilesTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Perm_media, R.string.tools_send_files_title, R.string.tools_send_files_summary),

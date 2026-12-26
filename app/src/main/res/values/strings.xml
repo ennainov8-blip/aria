@@ -422,15 +422,12 @@
     <string name="tools_fetch_api_key">API key (optional)</string>
     <string name="tools_fetch_custom_url">Reader URL</string>
     <string name="tools_fetch_custom_url_placeholder" translatable="false">https://reader.example.com/{url}</string>
-    <string name="tools_list_files_title">Browsing folders</string>
-    <string name="tools_list_files_summary">Lists what is inside a folder</string>
-    <string name="tools_read_file_title">Reading files</string>
-    <string name="tools_read_file_summary">Reads text files and looks at images</string>
+    <string name="tools_read_path_title">Browsing and reading files</string>
+    <string name="tools_read_path_summary">Lists folders, reads text files and looks at images</string>
     <string name="tools_write_file_title">Writing files</string>
     <string name="tools_write_file_summary">Creates and edits text files</string>
     <string name="tools_send_files_title">Sending files</string>
     <string name="tools_send_files_summary">Shows pictures and files from the phone right in the chat</string>
-    <string name="chat_tool_list_files">Folder %1$s</string>
     <string name="chat_tool_reading_file">Reading %1$s</string>
     <string name="chat_tool_file">File %1$s</string>
     <string name="chat_tool_writing_file">Writing %1$s</string>

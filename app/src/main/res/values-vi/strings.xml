@@ -396,15 +396,12 @@
     <string name="tools_fetch_backend_custom_hint">Bất kỳ API đọc trang nào nhận địa chỉ trang trong URL. {url} được thay bằng địa chỉ trang, nếu không có thì địa chỉ được thêm vào cuối.</string>
     <string name="tools_fetch_api_key">Khóa API (không bắt buộc)</string>
     <string name="tools_fetch_custom_url">URL trình đọc</string>
-    <string name="tools_list_files_title">Duyệt thư mục</string>
-    <string name="tools_list_files_summary">Liệt kê những gì có trong một thư mục</string>
-    <string name="tools_read_file_title">Đọc tệp</string>
-    <string name="tools_read_file_summary">Đọc tệp văn bản và xem hình ảnh</string>
+    <string name="tools_read_path_title">Đọc tệp</string>
+    <string name="tools_read_path_summary">Đọc tệp văn bản và xem hình ảnh</string>
     <string name="tools_write_file_title">Ghi tệp</string>
     <string name="tools_write_file_summary">Tạo và chỉnh sửa tệp văn bản</string>
     <string name="tools_send_files_title">Gửi tệp</string>
     <string name="tools_send_files_summary">Hiển thị ảnh và tệp từ điện thoại ngay trong cuộc trò chuyện</string>
-    <string name="chat_tool_list_files">Thư mục %1$s</string>
     <string name="chat_tool_reading_file">Đang đọc %1$s</string>
     <string name="chat_tool_file">Tệp %1$s</string>
     <string name="chat_tool_writing_file">Đang ghi %1$s</string>

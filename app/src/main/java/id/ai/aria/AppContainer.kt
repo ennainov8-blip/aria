@@ -98,8 +98,7 @@ import id.ai.aria.tools.reminders.SetTimerTool
 import id.ai.aria.system.files.DeviceFiles
 import id.ai.aria.system.files.ShellRemoval
 import id.ai.aria.system.python.PythonRuntime
-import id.ai.aria.tools.files.ListFilesTool
-import id.ai.aria.tools.files.ReadFileTool
+import id.ai.aria.tools.files.ReadPathTool
 import id.ai.aria.tools.files.SendFilesTool
 import id.ai.aria.tools.files.WriteFileTool
 import id.ai.aria.tools.weather.WeatherTool
@@ -240,8 +239,7 @@ class AppContainer(context: Context) {
             RunCommandTool(shellAccess),
             StopCommandTool(),
             RunPythonTool(python, shellAccess.workspace, phoneControl),
-            ListFilesTool(deviceFiles),
-            ReadFileTool(deviceFiles, attachments),
+            ReadPathTool(deviceFiles, attachments),
             WriteFileTool(deviceFiles, fileHistory),
             EditFileTool(deviceFiles, fileHistory),
             SendFilesTool(deviceFiles, attachments),

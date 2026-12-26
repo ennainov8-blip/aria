@@ -396,15 +396,12 @@
     <string name="tools_fetch_backend_custom_hint">API pembaca apa pun yang menerima alamat halaman di URL-nya. {url} diganti dengan alamat halaman, jika tidak ada maka alamat ditambahkan di akhir.</string>
     <string name="tools_fetch_api_key">Kunci API (opsional)</string>
     <string name="tools_fetch_custom_url">URL pembaca</string>
-    <string name="tools_list_files_title">Menjelajah folder</string>
-    <string name="tools_list_files_summary">Menampilkan isi sebuah folder</string>
-    <string name="tools_read_file_title">Membaca file</string>
-    <string name="tools_read_file_summary">Membaca file teks dan melihat gambar</string>
+    <string name="tools_read_path_title">Menjelajah dan membaca file</string>
+    <string name="tools_read_path_summary">Menampilkan isi folder, membaca file teks, dan melihat gambar</string>
     <string name="tools_write_file_title">Menulis file</string>
     <string name="tools_write_file_summary">Membuat dan mengedit file teks</string>
     <string name="tools_send_files_title">Mengirim file</string>
     <string name="tools_send_files_summary">Menampilkan gambar dan file dari ponsel langsung di obrolan</string>
-    <string name="chat_tool_list_files">Folder %1$s</string>
     <string name="chat_tool_reading_file">Membaca %1$s</string>
     <string name="chat_tool_file">File %1$s</string>
     <string name="chat_tool_writing_file">Menulis %1$s</string>

@@ -6,8 +6,7 @@ import id.ai.aria.tools.chats.ExportChatTool
 import id.ai.aria.tools.chats.ListChatsTool
 import id.ai.aria.tools.chats.ReadChatTool
 import id.ai.aria.tools.chats.SearchMessagesTool
-import id.ai.aria.tools.files.ListFilesTool
-import id.ai.aria.tools.files.ReadFileTool
+import id.ai.aria.tools.files.ReadPathTool
 import id.ai.aria.tools.files.SendFilesTool
 import id.ai.aria.tools.files.WriteFileTool
 import id.ai.aria.tools.memory.MemoryDeleteTool
@@ -32,8 +31,7 @@ object ApprovalRisk {
     )
 
     private val PRIVATE_TOOLS = setOf(
-        ListFilesTool.NAME,
-        ReadFileTool.NAME,
+        ReadPathTool.NAME,
         SendFilesTool.NAME,
         MemorySaveTool.NAME,
         MemoryUpdateTool.NAME,
