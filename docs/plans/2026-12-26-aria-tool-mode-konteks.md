@@ -158,7 +158,7 @@ Hasil fase: model hanya melihat 15 core tool + katalog deferred; tool deferred b
 - [x] **Step 2: Jalankan test, pastikan gagal.**
 - [x] **Step 3: Implementasikan** wiring-nya; pastikan jalur compaction (`summarize`) dan prompt preview memakai specs yang sama agar tidak ada jalur yang diam-diam menampilkan semua tool.
 - [x] **Step 4: Jalankan test penuh**, pastikan lolos.
-- [ ] **Step 5: Gerbang fase 1** — build debug (`./gradlew :app:assembleDebug`), serahkan APK ke al untuk diuji di HP: chat biasa, minta alarm (harus lewat `search_tools`), baca folder dan file lewat `read_path`, simpan lalu ubah memori. **Berhenti. Fase 2 hanya dimulai atas perintah al.**
+- [x] **Step 5: Gerbang fase 1** — build debug (`./gradlew :app:assembleDebug`), serahkan APK ke al untuk diuji di HP: chat biasa, minta alarm (harus lewat `search_tools`), baca folder dan file lewat `read_path`, simpan lalu ubah memori. **Berhenti. Fase 2 hanya dimulai atas perintah al.**
 - [x] **Step 6: Commit** (hanya atas perintah eksplisit al): pesan `feat(tools): deferred tools per chat with catalog prompt`.
 
 ---
