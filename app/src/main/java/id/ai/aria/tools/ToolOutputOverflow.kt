@@ -11,7 +11,8 @@ class ToolOutputOverflow(
     private val maxChars: Int = DEFAULT_MAX_CHARS,
     private val keptFiles: Int = DEFAULT_KEPT_FILES,
 ) {
-    suspend fun bound(call: ToolCall, outcome: ToolOutcome): ToolOutcome {
+    /** Bounds [outcome] to [maxChars] for this run; callers without a mode budget get the default. */
+    suspend fun bound(call: ToolCall, outcome: ToolOutcome, maxChars: Int = this.maxChars): ToolOutcome {
         val content = outcome.content
         if (content.length <= maxChars) return outcome
         val saved = withContext(Dispatchers.IO) { save(call, content) }

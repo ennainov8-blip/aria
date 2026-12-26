@@ -1,8 +1,10 @@
 package id.ai.aria.tools
 
 import id.ai.aria.data.attachments.Attachment
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.ToolPermission
 import id.ai.aria.data.settings.ToolSettings
+import id.ai.aria.data.settings.profile
 import id.ai.aria.llm.ToolSpec
 import id.ai.aria.tools.system.BackgroundCommands
 import kotlinx.serialization.json.JsonArray
@@ -37,7 +39,17 @@ interface Tool {
     suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome = execute(arguments, settings)
 }
 
-data class ToolContext(val chatId: String, val commands: BackgroundCommands? = null, val callId: String? = null)
+/**
+ * What a tool call needs to know about its run beyond the settings: the chat, the background
+ * command registry, the mode's read_path window, and the chat's Coding project folder.
+ */
+data class ToolContext(
+    val chatId: String,
+    val commands: BackgroundCommands? = null,
+    val callId: String? = null,
+    val readPathMaxChars: Int = ChatMode.DAILY.profile().readPathMaxChars,
+    val projectPath: String? = null,
+)
 
 interface ContextualTool : Tool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome =

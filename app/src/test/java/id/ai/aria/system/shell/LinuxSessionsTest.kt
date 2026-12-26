@@ -224,6 +224,38 @@ class LinuxSessionsTest {
     }
 
     @Test
+    fun `the initial directory is where the session starts and a change moves it`() = runBlocking {
+        val sessions = sessions()
+        try {
+            val first = sessions.run("chat", "pwd", 5_000, initialDirectory = "/tmp")
+            assertEquals(0, first.exitCode)
+            assertEquals("/tmp\n", first.stdout)
+
+            // The model moving elsewhere is not undone by the same initial directory.
+            sessions.run("chat", "cd /", 5_000, initialDirectory = "/tmp")
+            assertEquals("/\n", sessions.run("chat", "pwd", 5_000, initialDirectory = "/tmp").stdout)
+
+            // A different project folder moves the session again.
+            assertEquals("/usr\n", sessions.run("chat", "pwd", 5_000, initialDirectory = "/usr").stdout)
+        } finally {
+            sessions.closeAll()
+        }
+    }
+
+    @Test
+    fun `a missing initial directory warns and the command still runs`() = runBlocking {
+        val sessions = sessions()
+        try {
+            val result = sessions.run("chat", "echo still-ran", 5_000, initialDirectory = "/no/such/folder")
+            assertEquals(0, result.exitCode)
+            assertTrue(result.stdout, result.stdout.contains("still-ran"))
+            assertTrue(result.stdout, result.stdout.contains("/no/such/folder"))
+        } finally {
+            sessions.closeAll()
+        }
+    }
+
+    @Test
     fun `a new session starts after the registry closed every session`() = runBlocking {
         val sessions = sessions()
         sessions.run("chat", "export GONE=1", 5_000)

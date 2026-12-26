@@ -12,8 +12,22 @@ import java.util.concurrent.atomic.AtomicReference
 private const val READ_BUFFER_BYTES = 8 * 1024
 
 /** A [Shell] bound to one chat: every call runs in that chat's persistent Linux session. */
-class LinuxSessionShell(private val sessions: LinuxSessions, private val chatId: String) : Shell {
-    override suspend fun run(command: String, timeoutMs: Long): ShellResult = sessions.run(chatId, command, timeoutMs)
+class LinuxSessionShell(
+    private val sessions: LinuxSessions,
+    private val chatId: String,
+    private val initialDirectory: String? = null,
+) : Shell {
+    override suspend fun run(command: String, timeoutMs: Long): ShellResult =
+        sessions.run(chatId, command, timeoutMs, initialDirectory)
+}
+
+/**
+ * Shell prefix that moves to [directory] (a Coding chat's project folder) before the command.
+ * A folder that cannot be entered only warns; the command still runs where the shell already is.
+ */
+fun projectCdPrefix(directory: String): String {
+    val quoted = "'" + directory.replace("'", "'\\''") + "'"
+    return "cd -- $quoted 2>/dev/null || printf 'aria: project folder %s is not reachable, staying in %s\\n' $quoted \"\$PWD\" >&2; "
 }
 
 /**
@@ -35,11 +49,22 @@ class LinuxSessions(
     private val lock = Any()
     private val sessions = LinkedHashMap<String, Session>()
 
-    suspend fun run(chatId: String, command: String, timeoutMs: Long): ShellResult {
+    /**
+     * Runs [command] in [chatId]'s session. When [initialDirectory] (the chat's project folder)
+     * differs from the one this session last started in, the session first moves there; the same
+     * value on later calls does not undo a `cd` the command itself made.
+     */
+    suspend fun run(chatId: String, command: String, timeoutMs: Long, initialDirectory: String? = null): ShellResult {
         while (true) {
             val session = synchronized(lock) { acquire(chatId) }
             val result = session.mutex.withLock {
-                if (session.alive) exchange(session, command, timeoutMs) else null
+                if (!session.alive) {
+                    null
+                } else {
+                    val directory = initialDirectory?.takeIf { it.isNotBlank() && it != session.initialDirectory }
+                    val effective = if (directory == null) command else projectCdPrefix(directory) + command
+                    exchange(session, effective, timeoutMs).also { if (directory != null) session.initialDirectory = directory }
+                }
             }
             if (result != null) return result
         }
@@ -141,6 +166,7 @@ class LinuxSessions(
     }
 
     private class Session(val chatId: String, val process: Process, var lastUsedAt: Long) {
+        var initialDirectory: String? = null
         val mutex = Mutex()
         val writer: OutputStream = process.outputStream
         val active = AtomicReference<Turn?>(null)

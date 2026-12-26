@@ -20,7 +20,8 @@ class LinuxShell(private val context: Context, private val workspace: File) : Sh
     fun status(): AccessStatus = if (installedMarker.exists()) AccessStatus.READY else AccessStatus.NOT_INSTALLED
 
     /** A [Shell] that runs every command in the persistent session of [chatId]. */
-    fun session(chatId: String): Shell = LinuxSessionShell(sessions, chatId)
+    fun session(chatId: String, initialDirectory: String? = null): Shell =
+        LinuxSessionShell(sessions, chatId, initialDirectory)
 
     suspend fun install() = withContext(Dispatchers.IO) {
         sessions.closeAll()

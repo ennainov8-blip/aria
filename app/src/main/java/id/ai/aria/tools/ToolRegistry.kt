@@ -97,9 +97,15 @@ class ToolRegistry(
         return !isCore(tool) && name !in opened && permission(tool, settings) != ToolPermission.OFF
     }
 
-    suspend fun run(call: ToolCall, settings: ToolSettings, context: ToolContext, opened: Set<String>): ToolOutcome {
+    suspend fun run(
+        call: ToolCall,
+        settings: ToolSettings,
+        context: ToolContext,
+        opened: Set<String>,
+        maxToolResultChars: Int = ToolOutputOverflow.DEFAULT_MAX_CHARS,
+    ): ToolOutcome {
         val outcome = execute(call, settings, context, opened)
-        return overflow?.bound(call, outcome) ?: outcome
+        return overflow?.bound(call, outcome, maxToolResultChars) ?: outcome
     }
 
     private suspend fun execute(call: ToolCall, settings: ToolSettings, context: ToolContext, opened: Set<String>): ToolOutcome {

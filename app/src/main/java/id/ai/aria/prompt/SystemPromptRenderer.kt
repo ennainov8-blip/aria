@@ -20,6 +20,7 @@ class SystemPromptRenderer(
         skills: List<Skill> = emptyList(),
         layer: String? = null,
         deferredToolsBlock: String? = null,
+        modeBlock: String? = null,
     ): String {
         val values = variables(agent)
         val prompt = PLACEHOLDER.replace(agent.systemPromptTemplate) { match ->
@@ -41,6 +42,7 @@ class SystemPromptRenderer(
                 append("\n\n").append(ACCESS_HEADER)
                 accessNotes.forEach { append("\n- ").append(it) }
             }
+            modeBlock?.let { append("\n\n").append(it) }
             deferredToolsBlock?.let { append("\n\n").append(it) }
         }
     }

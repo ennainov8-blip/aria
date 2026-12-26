@@ -56,6 +56,28 @@ class ToolOutputOverflowTest {
     }
 
     @Test
+    fun `a per-run budget widens the bound beyond the default`() = runBlocking {
+        val dir = Files.createTempDirectory("overflow").toFile()
+        try {
+            val content = "x".repeat(20_000)
+
+            // Daily budget (the default) cuts it; the Coding budget lets it through whole.
+            val daily = overflow(dir).bound(call(), ToolOutcome(content))
+            assertTrue(daily.content.length < content.length)
+            val coding = overflow(dir).bound(call(), ToolOutcome(content), maxChars = 24_000)
+            assertEquals(content, coding.content)
+
+            val longer = (1..2_000).joinToString("\n") { "line $it with some text" }
+            assertTrue(longer.length > 24_000)
+            val bounded = overflow(dir).bound(call(), ToolOutcome(longer), maxChars = 24_000)
+            assertTrue(bounded.content.startsWith(longer.take(19_200)))
+            assertTrue(bounded.content.endsWith(longer.takeLast(4_800)))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `without a directory the middle is dropped with a note`() = runBlocking {
         val full = "x".repeat(20_000)
         val overflow = ToolOutputOverflow(File("/dev/null/not-a-folder"), maxChars = 1_000)

@@ -5,6 +5,7 @@ import id.ai.aria.data.settings.ToolPermission
 import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.llm.ToolSpec
 import id.ai.aria.system.shell.ShellAccess
+import id.ai.aria.system.shell.projectCdPrefix
 import id.ai.aria.tools.ContextualTool
 import id.ai.aria.tools.ToolContext
 import id.ai.aria.tools.ToolOutcome
@@ -64,8 +65,14 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
         val stateless = arguments.optionalBoolean("stateless") == true
         val mode = settings.access.shell
         if (mode == ShellMode.LINUX && !stateless && !background) {
-            val result = access.linux.session(context.chatId).run(command, waitSeconds * MS_PER_SECOND)
+            val result = access.linux.session(context.chatId, context.projectPath).run(command, waitSeconds * MS_PER_SECOND)
             return ToolOutcome(result.describe(waitSeconds, clip = Int.MAX_VALUE), isError = result.exitCode == null)
+        }
+        // One-shot Linux shells start in /workspace; a Coding chat's project folder applies there too.
+        val effectiveCommand = if (mode == ShellMode.LINUX && !context.projectPath.isNullOrBlank()) {
+            projectCdPrefix(context.projectPath) + command
+        } else {
+            command
         }
         val commands = context.commands ?: return ToolOutcome.error("Background commands are unavailable here")
         val waitMs = if (background) 0L else waitSeconds * MS_PER_SECOND
@@ -74,7 +81,7 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
             background -> "It runs in a fresh one-shot shell: it neither sees nor changes the persistent session state."
             else -> "It ran in a fresh one-shot shell; the persistent session state was not changed."
         }
-        return when (val outcome = commands.run(context.chatId, command, access.shell(mode), waitMs)) {
+        return when (val outcome = commands.run(context.chatId, effectiveCommand, access.shell(mode), waitMs)) {
             is BackgroundCommands.Outcome.Finished -> ToolOutcome(
                 outcome.result.describe(waitSeconds, clip = Int.MAX_VALUE) + if (oneShotNote.isEmpty()) "" else "\n$oneShotNote",
                 isError = outcome.result.exitCode == null,

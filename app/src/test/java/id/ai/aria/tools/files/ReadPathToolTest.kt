@@ -5,6 +5,7 @@ import id.ai.aria.data.attachments.AttachmentStore
 import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.system.files.DeviceFiles
 import id.ai.aria.system.files.FileAccessException
+import id.ai.aria.tools.ToolContext
 import id.ai.aria.tools.ToolTier
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -124,6 +125,25 @@ class ReadPathToolTest {
 
         // A 10-char window would show a single line; the 1_000 floor shows several.
         assertTrue(outcome.content.contains("5: row-5 "))
+    }
+
+    @Test
+    fun `the mode window is the default when max_chars is not given`() = runTest {
+        // About 20k characters: over the Daily window, inside the Coding one.
+        workspaceFile("mode.txt", (1..200).joinToString("\n") { "line-$it " + "x".repeat(90) })
+
+        val daily = tool.execute(args("mode.txt"), settings, ToolContext("chat", readPathMaxChars = 16_000))
+        assertTrue(daily.content.contains("truncated"))
+        assertFalse(daily.content.contains("line-200"))
+
+        val coding = tool.execute(args("mode.txt"), settings, ToolContext("chat", readPathMaxChars = 32_000))
+        assertFalse(coding.content.contains("truncated"))
+        assertTrue(coding.content.contains("line-200"))
+
+        // An explicit max_chars from the model still wins over the mode window.
+        val explicit = tool.execute(args("mode.txt", maxChars = 1_000), settings, ToolContext("chat", readPathMaxChars = 32_000))
+        assertTrue(explicit.content.contains("truncated"))
+        assertFalse(explicit.content.contains("line-200"))
     }
 
     @Test

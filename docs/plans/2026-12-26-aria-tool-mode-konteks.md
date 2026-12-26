@@ -225,12 +225,12 @@ Hasil fase: preset lama hilang, setiap chat/agent punya mode Daily atau Coding d
   - `read_path` menerima `max_chars` dari profil (Daily 16.000, Coding 32.000) bila model tidak menyebutnya.
   - Prompt coding: blok tambahan di system prompt hanya untuk mode Coding, berisi instruksi kerja proyek (baca struktur dulu, ubah seminimal mungkin, jalankan test/build yang relevan, laporkan hasil apa adanya) dan folder proyek chat bila diset (`projectPath`); folder proyek menjadi direktori kerja awal sesi Linux chat itu.
 
-- [ ] **Step 1: Tulis test gagal** — visibilitas tool Daily vs Coding dengan saklar default dan saklar dinyalakan; batas overflow 12k vs 24k; `max_chars` default `read_path` per mode; blok prompt coding hanya muncul di Coding.
-- [ ] **Step 2: Jalankan test, pastikan gagal.**
-- [ ] **Step 3: Implementasikan** penerapan profilnya; pastikan mode tidak mengubah permission yang diset manual per tool oleh pengguna (saklar dan permission manual menang atas default mode).
-- [ ] **Step 4: Jalankan test penuh**, pastikan lolos.
+- [x] **Step 1: Tulis test gagal** — visibilitas tool Daily vs Coding dengan saklar default dan saklar dinyalakan; batas overflow 12k vs 24k; `max_chars` default `read_path` per mode; blok prompt coding hanya muncul di Coding.
+- [x] **Step 2: Jalankan test, pastikan gagal.**
+- [x] **Step 3: Implementasikan** penerapan profilnya; pastikan mode tidak mengubah permission yang diset manual per tool oleh pengguna (saklar dan permission manual menang atas default mode).
+- [x] **Step 4: Jalankan test penuh**, pastikan lolos.
 - [ ] **Step 5: Gerbang fase 2** — build debug, serahkan ke al: chat Daily (shell tidak terlihat model), chat Coding (Linux default, folder proyek, batas lebih longgar), ganti mode chat yang sudah ada, saklar lanjutan dinyalakan di Daily. **Berhenti. Fase 3 hanya dimulai atas perintah al.**
-- [ ] **Step 6: Commit** (hanya atas perintah eksplisit al): pesan `feat(mode): apply Daily/Coding profiles to runs`.
+- [x] **Step 6: Commit** (hanya atas perintah eksplisit al): pesan `feat(mode): apply Daily/Coding profiles to runs`.
 
 ---
 

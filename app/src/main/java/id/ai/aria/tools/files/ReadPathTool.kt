@@ -8,6 +8,7 @@ import id.ai.aria.llm.ToolSpec
 import id.ai.aria.system.files.DeviceFiles
 import id.ai.aria.system.files.FileAccessException
 import id.ai.aria.tools.Tool
+import id.ai.aria.tools.ToolContext
 import id.ai.aria.tools.ToolOutcome
 import id.ai.aria.tools.ToolTier
 import id.ai.aria.tools.integerProperty
@@ -37,7 +38,8 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
             integerProperty("end_line", "Last line to show, 1-based inclusive, default the end of the file", minimum = 1, maximum = Int.MAX_VALUE)
             integerProperty(
                 "max_chars",
-                "Character window for text, default $DEFAULT_MAX_CHARS, clamped to $MIN_MAX_CHARS..$MAX_MAX_CHARS",
+                "Character window for text, default depends on the chat mode (Daily $DEFAULT_MAX_CHARS, Coding $MAX_MAX_CHARS), " +
+                    "clamped to $MIN_MAX_CHARS..$MAX_MAX_CHARS",
                 minimum = MIN_MAX_CHARS,
                 maximum = MAX_MAX_CHARS,
             )
@@ -46,13 +48,19 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
 
     override fun promptNote(settings: ToolSettings) = fileScopeNote(files, settings)
 
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome =
+        execute(arguments, settings, DEFAULT_MAX_CHARS)
+
+    override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome =
+        execute(arguments, settings, context.readPathMaxChars)
+
+    private suspend fun execute(arguments: JsonObject, settings: ToolSettings, defaultMaxChars: Int): ToolOutcome {
         val file = files.resolve(arguments.requireString("path"))
         val scope = settings.access.files
         return if (files.isDirectory(file, scope)) {
             listFolder(file, settings)
         } else {
-            readFile(file, arguments, settings)
+            readFile(file, arguments, settings, defaultMaxChars)
         }
     }
 
@@ -67,7 +75,7 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
         return ToolOutcome((listOf("${folder.path} (${entries.size} entries)") + lines + more).joinToString("\n"))
     }
 
-    private suspend fun readFile(file: File, arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+    private suspend fun readFile(file: File, arguments: JsonObject, settings: ToolSettings, defaultMaxChars: Int): ToolOutcome {
         val scope = settings.access.files
         val mimeType = TextFormats.guessMimeType(file.name)
         if (mimeType.startsWith("image/")) {
@@ -88,7 +96,7 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
                     "inspect part of it with run_command instead",
             )
         }
-        return textPage(file, bytes.decodeToString(), arguments)
+        return textPage(file, bytes.decodeToString(), arguments, defaultMaxChars)
     }
 
     private fun tooLarge(file: File, mimeType: String, sizeBytes: Long?): FileAccessException {
@@ -99,7 +107,7 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
         )
     }
 
-    private fun textPage(file: File, text: String, arguments: JsonObject): ToolOutcome {
+    private fun textPage(file: File, text: String, arguments: JsonObject, defaultMaxChars: Int): ToolOutcome {
         if (text.isEmpty()) return ToolOutcome("${file.path} is empty")
         // lines() keeps a phantom empty line after a trailing newline; that is not a real line.
         val split = text.lines()
@@ -113,7 +121,7 @@ class ReadPathTool(private val files: DeviceFiles, private val store: Attachment
                     "Pick a range within 1..$total.",
             )
         }
-        val maxChars = (arguments.optionalInt("max_chars") ?: DEFAULT_MAX_CHARS).coerceIn(MIN_MAX_CHARS, MAX_MAX_CHARS)
+        val maxChars = (arguments.optionalInt("max_chars") ?: defaultMaxChars).coerceIn(MIN_MAX_CHARS, MAX_MAX_CHARS)
         val shown = StringBuilder()
         var shownEnd = start - 1
         for (lineNumber in start..end) {
