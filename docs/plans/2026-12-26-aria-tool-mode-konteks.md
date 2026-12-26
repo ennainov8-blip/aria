@@ -229,7 +229,7 @@ Hasil fase: preset lama hilang, setiap chat/agent punya mode Daily atau Coding d
 - [x] **Step 2: Jalankan test, pastikan gagal.**
 - [x] **Step 3: Implementasikan** penerapan profilnya; pastikan mode tidak mengubah permission yang diset manual per tool oleh pengguna (saklar dan permission manual menang atas default mode).
 - [x] **Step 4: Jalankan test penuh**, pastikan lolos.
-- [ ] **Step 5: Gerbang fase 2** — build debug, serahkan ke al: chat Daily (shell tidak terlihat model), chat Coding (Linux default, folder proyek, batas lebih longgar), ganti mode chat yang sudah ada, saklar lanjutan dinyalakan di Daily. **Berhenti. Fase 3 hanya dimulai atas perintah al.**
+- [x] **Step 5: Gerbang fase 2** — build debug, serahkan ke al: chat Daily (shell tidak terlihat model), chat Coding (Linux default, folder proyek, batas lebih longgar), ganti mode chat yang sudah ada, saklar lanjutan dinyalakan di Daily. **Berhenti. Fase 3 hanya dimulai atas perintah al.**
 - [x] **Step 6: Commit** (hanya atas perintah eksplisit al): pesan `feat(mode): apply Daily/Coding profiles to runs`.
 
 ---
