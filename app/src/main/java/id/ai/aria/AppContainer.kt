@@ -63,6 +63,7 @@ import id.ai.aria.net.HttpClientProvider
 import id.ai.aria.prompt.DeviceInfoProvider
 import id.ai.aria.prompt.SystemPromptRenderer
 import id.ai.aria.tools.ReadScreenTool
+import id.ai.aria.tools.SearchToolsTool
 import id.ai.aria.system.control.PhoneControl
 import id.ai.aria.system.control.PhoneUseSounds
 import id.ai.aria.tools.phone.PhoneActionTool
@@ -210,8 +211,14 @@ class AppContainer(context: Context) {
     val mcpSignIn = McpSignIn(mcpOAuth, settings)
     val mcp = McpToolbox(httpClients, attachments, prompts, mcpOAuth, ::saveMcpSession, applicationScope)
 
+    // Filled in init once the registry exists; SearchToolsTool only calls it at search time.
+    // onOpened/openedProvider stay at their no-op/empty defaults until Task 4 wires the
+    // per-chat OpenedTools state owned by ConversationRunner.
+    private lateinit var toolRegistryRef: ToolRegistry
+
     val tools = ToolRegistry(
         listOf(
+            SearchToolsTool(registryProvider = { toolRegistryRef }),
             WebSearchTool(WebSearcher(httpClients)),
             ReadWebpageTool(PageFetcher(httpClients)),
             WeatherTool(httpClients),
@@ -288,6 +295,7 @@ class AppContainer(context: Context) {
         if (incognito) ChatSpace(incognitoChats, incognitoConversations, incognitoAttachments) else ChatSpace(chats, conversations, attachments)
 
     init {
+        toolRegistryRef = tools
         applicationScope.launch {
             settings.settings.map { it.tools.mcpServers }.distinctUntilChanged().collect(mcp::sync)
         }

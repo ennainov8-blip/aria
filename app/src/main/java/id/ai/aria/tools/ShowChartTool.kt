@@ -48,6 +48,8 @@ data class ChartSpec(val kind: ChartKind, val title: String?, val unit: String?,
 }
 
 class ShowChartTool : Tool {
+    override val tags = setOf("graph", "plot", "visualization", "numbers")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Draws a chart for the user right in the chat. Use it when numbers are easier to read as a picture: " +

@@ -24,6 +24,8 @@ import java.util.Date
 import java.util.Locale
 
 class ListChatsTool(private val chats: ChatRepository) : ContextualTool {
+    override val tags = setOf("conversation", "history")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Lists the user's other chats in this app, newest first, with id, title, last activity and a preview of the last message. " +
@@ -59,6 +61,8 @@ class ListChatsTool(private val chats: ChatRepository) : ContextualTool {
 }
 
 class ReadChatTool(private val chats: ChatRepository) : ContextualTool {
+    override val tags = setOf("conversation", "history", "messages")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Reads messages from a chat. Without chat_id it reads this chat in full, including everything before a compaction. " +
@@ -99,6 +103,8 @@ class ReadChatTool(private val chats: ChatRepository) : ContextualTool {
 }
 
 class ExportChatTool(private val chats: ChatRepository, private val files: DeviceFiles) : ContextualTool {
+    override val tags = setOf("conversation", "markdown", "save", "download")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Saves a whole chat as a Markdown file on the phone. Without chat_id it saves the current chat. " +
@@ -133,6 +139,8 @@ private const val DATE_PATTERN = "yyyy-MM-dd HH:mm"
 private val WHITESPACE = Regex("""\s+""")
 
 class SearchMessagesTool(private val chats: ChatRepository) : ContextualTool {
+    override val tags = setOf("conversation", "history", "find")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Searches the text of every message in the user's chats, newest first. Each hit gives the chat id, the message id, " +

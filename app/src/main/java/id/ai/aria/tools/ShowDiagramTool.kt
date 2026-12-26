@@ -56,6 +56,8 @@ data class DiagramSpec(val title: String?, val direction: DiagramDirection, val 
 }
 
 class ShowDiagramTool : Tool {
+    override val tags = setOf("flowchart", "flow", "visualization")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Draws a flow diagram for the user right in the chat: blocks joined by arrows. " +

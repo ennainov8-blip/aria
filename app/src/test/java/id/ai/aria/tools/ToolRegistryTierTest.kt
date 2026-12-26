@@ -113,9 +113,10 @@ class ToolRegistryTierTest {
     }
 
     @Test
-    fun `core tool names are the 13 existing core tools`() {
+    fun `core tool names are the 14 existing core tools`() {
         assertEquals(
             setOf(
+                "search_tools",
                 "ask_user",
                 "use_skill",
                 "memory_search",

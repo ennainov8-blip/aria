@@ -23,6 +23,8 @@ class RunPythonTool(
     private val workspace: File,
     private val phone: ScriptPhone,
 ) : ContextualTool {
+    override val tags = setOf("script", "code", "calculate", "calculation", "data")
+
     override val defaultPermission = ToolPermission.ASK
 
     override val timeoutMs = (MAX_TIMEOUT_S + TIMEOUT_GRACE_S) * MS_PER_SECOND

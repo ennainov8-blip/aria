@@ -76,6 +76,8 @@ class PhoneScreenTool(control: PhoneControl) : PhoneTool(control) {
 }
 
 class PhoneScreenshotTool(control: PhoneControl, private val attachments: AttachmentStore) : PhoneTool(control) {
+    override val tags = setOf("screen", "capture", "picture", "image", "photo")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Takes a picture of the phone screen so you can see it, not only read its text. " +

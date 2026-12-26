@@ -39,6 +39,8 @@ class PhoneHandoffTool(
     private val sounds: PhoneUseSounds,
     private val appContext: Context,
 ) : PhoneTool(control) {
+    override val tags = setOf("user", "fingerprint", "pin", "captcha", "unlock", "manual")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Asks the user to do something on the phone that you cannot do yourself, like a fingerprint or face prompt, a PIN, unlocking the phone, a CAPTCHA or a code from a message, " +

@@ -47,6 +47,8 @@ data class ReplyUi(val suggestions: List<String>, val buttons: List<ReplyButton>
 }
 
 class ShowUiTool : Tool {
+    override val tags = setOf("options", "buttons", "chips", "choices")
+
     override val endsTurn: Boolean = true
 
     override val spec = ToolSpec(

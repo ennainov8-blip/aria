@@ -45,6 +45,35 @@ class ToolRegistry(
         all.filter { !isCore(it) && it.spec.name !in opened && permission(it, settings) != ToolPermission.OFF }
             .map { ToolCatalogEntry(it.spec.name, summaryOf(it.spec.description)) }
 
+    fun searchDeferred(query: String, settings: ToolSettings, opened: Set<String>): List<String> {
+        val words = query.lowercase().split(NON_WORD).filter { it.isNotEmpty() && it !in COMMON_QUERY_WORDS }.distinct()
+        if (words.isEmpty()) return emptyList()
+        val phrase = words.joinToString(" ").takeIf { words.size > 1 }
+        return all.asSequence()
+            .filter { !isCore(it) && it.spec.name !in opened && permission(it, settings) != ToolPermission.OFF }
+            .map { it.spec.name to score(it, words, phrase) }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .take(MAX_SEARCH_RESULTS)
+            .map { it.first }
+            .toList()
+    }
+
+    private fun score(tool: Tool, words: List<String>, phrase: String?): Int {
+        val name = tool.spec.name.lowercase()
+        val nameTokens = name.split('_').toSet()
+        val description = tool.spec.description.lowercase()
+        val tags = tool.tags.map { it.lowercase() }.toSet()
+        var score = 0
+        if (phrase != null && (phrase in name.replace('_', ' ') || phrase in description)) score += PHRASE_SCORE
+        for (word in words) {
+            if (word in nameTokens) score += NAME_TOKEN_SCORE
+            if (word in tags) score += TAG_SCORE
+            if (word in description) score += DESCRIPTION_SCORE
+        }
+        return score
+    }
+
     fun permission(tool: Tool, settings: ToolSettings): ToolPermission = settings.permission(tool.spec.name, tool.defaultPermission)
 
     fun permission(toolName: String, settings: ToolSettings): ToolPermission =
@@ -113,6 +142,7 @@ class ToolRegistry(
     companion object {
         // Declarative list of core tool names; visibility is decided by Tool.tier alone.
         val CORE_TOOL_NAMES: Set<String> = setOf(
+            "search_tools",
             "ask_user",
             "use_skill",
             "memory_search",
@@ -129,6 +159,13 @@ class ToolRegistry(
         )
 
         private val WHITESPACE = Regex("\\s+")
+        private val NON_WORD = Regex("[^a-z0-9]+")
+        private val COMMON_QUERY_WORDS = setOf("tool", "tools", "the", "a", "please")
+        private const val PHRASE_SCORE = 100
+        private const val NAME_TOKEN_SCORE = 40
+        private const val TAG_SCORE = 30
+        private const val DESCRIPTION_SCORE = 10
+        private const val MAX_SEARCH_RESULTS = 8
         private const val TAG = "ToolRegistry"
         private const val MS_PER_SECOND = 1_000L
         private const val ARGUMENT_PREVIEW_CHARS = 200

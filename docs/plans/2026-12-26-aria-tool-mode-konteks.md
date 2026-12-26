@@ -109,11 +109,11 @@ Hasil fase: model hanya melihat 15 core tool + katalog deferred; tool deferred b
   - `SearchToolsTool` dengan `NAME = "search_tools"`, `tier = CORE`, parameter `query: String` (wajib). Hasil eksekusi berupa teks yang menyebut tool yang dibuka; pembukaan dicatat lewat callback `onOpened: (chatId: String, names: Set<String>) -> Unit` yang disuntikkan dari `AppContainer` (state per chat-nya sendiri dibuat di Task 4; di task ini callback boleh berupa lambda yang diteruskan `ConversationRunner` — bila wiring itu belum ada, verifikasi di kode siapa pemilik state per chat yang paling masuk akal dan catat pilihannya di commit message).
   - Aturan skor persis: frasa utuh query muncul di nama/deskripsi = 100; kata query sama persis dengan token nama tool (dipisah `_`) = 40 per kata; kata query ada di `tags` = 30 per kata; kata query muncul sebagai substring deskripsi = 10 per kata. Hanya skor > 0 yang dikembalikan. Query kosong/setelah dibuang kata umum (`tool`, `tools`, `the`, `a`, `please`) menjadi kosong → hasil kosong, tidak membuka apa pun.
 
-- [ ] **Step 1: Tulis test gagal** — mencakup Review Focus #2: query `"alarm"` membuka `set_alarm`; query `"set alarm"` menempatkan `set_alarm` di atas `set_timer`; query `""`, `"tool"`, dan `"xyzzy tidak ada"` mengembalikan kosong; tool ber-permission `OFF` tidak pernah muncul; tool yang sudah terbuka tidak dikembalikan lagi.
-- [ ] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.tools.SearchToolsTest"`, Expected: FAIL.
-- [ ] **Step 3: Implementasikan** `searchDeferred` sesuai aturan skor di atas dan `SearchToolsTool` (deskripsi spec menjelaskan: cari tool tambahan berdasarkan kata/frasa, tool yang ditemukan langsung bisa dipakai di chat ini). Beri `tags` secukupnya pada tool deferred yang namanya tidak menjelaskan dirinya (minimal: reminder/alarm/timer, `run_python`, `phone_screenshot`, `phone_handoff`, tool chat, tool show_*).
-- [ ] **Step 4: Jalankan test, pastikan lolos.**
-- [ ] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(tools): add search_tools for deferred tools`.
+- [x] **Step 1: Tulis test gagal** — mencakup Review Focus #2: query `"alarm"` membuka `set_alarm`; query `"set alarm"` menempatkan `set_alarm` di atas `set_timer`; query `""`, `"tool"`, dan `"xyzzy tidak ada"` mengembalikan kosong; tool ber-permission `OFF` tidak pernah muncul; tool yang sudah terbuka tidak dikembalikan lagi.
+- [x] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.tools.SearchToolsTest"`, Expected: FAIL.
+- [x] **Step 3: Implementasikan** `searchDeferred` sesuai aturan skor di atas dan `SearchToolsTool` (deskripsi spec menjelaskan: cari tool tambahan berdasarkan kata/frasa, tool yang ditemukan langsung bisa dipakai di chat ini). Beri `tags` secukupnya pada tool deferred yang namanya tidak menjelaskan dirinya (minimal: reminder/alarm/timer, `run_python`, `phone_screenshot`, `phone_handoff`, tool chat, tool show_*).
+- [x] **Step 4: Jalankan test, pastikan lolos.**
+- [x] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(tools): add search_tools for deferred tools`.
 
 ### Task 3: `read_path` menggantikan `list_files` + `read_file`
 

@@ -40,6 +40,8 @@ class ReminderClock(val zone: () -> ZoneId = ZoneId::systemDefault, val now: () 
 private fun ReminderEntity.describe(clock: ReminderClock) = "[$id] ${clock.format(triggerAt)}: $text"
 
 class SetReminderTool(private val reminders: ReminderRepository, private val clock: ReminderClock = ReminderClock()) : ContextualTool {
+    override val tags = setOf("remind", "notify", "notification", "schedule")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Schedules a reminder: at the given moment the user gets a notification with your text, and tapping it " +
@@ -81,6 +83,8 @@ class SetReminderTool(private val reminders: ReminderRepository, private val clo
 }
 
 class ListRemindersTool(private val reminders: ReminderRepository, private val clock: ReminderClock = ReminderClock()) : Tool {
+    override val tags = setOf("remind", "notification", "schedule")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Lists reminders that have not fired yet, with their ids, soonest first.",
@@ -99,6 +103,8 @@ class ListRemindersTool(private val reminders: ReminderRepository, private val c
 }
 
 class CancelReminderTool(private val reminders: ReminderRepository) : Tool {
+    override val tags = setOf("remind", "delete", "remove")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Cancels a reminder by its id from ${ListRemindersTool.NAME}.",

@@ -35,6 +35,8 @@ private fun JsonObject.requireInt(name: String, range: IntRange): Int {
 }
 
 class SetAlarmTool(private val clock: ClockApp) : Tool {
+    override val tags = setOf("wake", "clock", "remind")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Sets an alarm in the phone's clock app, with sound and snooze. Use it when the user wants to be woken up " +
@@ -67,6 +69,8 @@ class SetAlarmTool(private val clock: ClockApp) : Tool {
 }
 
 class SetTimerTool(private val clock: ClockApp) : Tool {
+    override val tags = setOf("countdown", "clock")
+
     override val spec = ToolSpec(
         name = NAME,
         description = "Starts a countdown timer in the phone's clock app.",
