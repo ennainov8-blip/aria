@@ -50,6 +50,15 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
         }
+        create("optimized") {
+            // Release optimization (R8 minify + resource shrinking) but installs over the
+            // debug build (id.ai.aria.debug, debug key) for on-device performance testing.
+            initWith(getByName("release"))
+            isDebuggable = false
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-optimized"
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {
