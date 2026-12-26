@@ -91,6 +91,7 @@ class ConversationRunner(
     private val skills: SkillStore,
     private val scope: CoroutineScope,
     private val gate: ToolGate = ToolGate.Open,
+    private val openedTools: OpenedTools = OpenedTools(),
     private val incognito: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -264,7 +265,7 @@ class ConversationRunner(
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val history = Compaction.effective(chats.history(chatId))
         check(history.any { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }) { "Nothing to compact yet" }
-        val turns = buildTurns(agent, toolSettings, history, continuing = "", family = info.family) + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
+        val turns = buildTurns(chatId, agent, toolSettings, history, continuing = "", family = info.family, toolsAvailable = toolsAvailable(info)) + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
         val options = CompletionOptions(
             reasoningEffort = null,
             reasoningControl = info.traits.reasoningControl,
@@ -274,7 +275,7 @@ class ConversationRunner(
         )
         val summary = StringBuilder()
         var usage: TokenUsage? = null
-        streamResilient(model, turns, toolSpecsFor(info, toolSettings), options).collect { event ->
+        streamResilient(model, turns, toolSpecsFor(info, toolSettings, chatId), options).collect { event ->
             when (event) {
                 is CompletionEvent.ContentDelta -> summary.append(event.text)
                 is CompletionEvent.Usage -> usage = event.usage.pricedWith(info.pricing)
@@ -391,10 +392,10 @@ class ConversationRunner(
             explicitCaching = info.family == ModelFamily.CLAUDE,
             nativeImageTool = model.provider.format == ApiFormat.OPENAI_RESPONSES && model.provider.isOfficialOpenAi,
         )
-        val toolSpecs = toolSpecsFor(info, toolSettings)
+        val toolSpecs = toolSpecsFor(info, toolSettings, chatId)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)
         val written = resumed?.content.orEmpty()
-        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family)
+        val turns = buildTurns(chatId, agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family, toolsAvailable = toolsAvailable(info))
         val prompt = promptFingerprint(turns, toolSpecs)
         val accumulator = ToolCallAccumulator()
         var draft = StreamingDraft(message.id, content = written, reasoning = "", toolCalls = emptyList(), runningCallIds = emptySet(), awaitingCallId = null, usage = null)
@@ -430,20 +431,31 @@ class ConversationRunner(
         val toolSettings = agent.tools(current.tools)
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family), toolSpecsFor(info, toolSettings))
+        return PromptPreview(buildTurns(chatId, agent, toolSettings, chats.history(chatId), continuing = "", family = info.family, toolsAvailable = toolsAvailable(info)), toolSpecsFor(info, toolSettings, chatId))
     }
 
-    private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings): List<ToolSpec> =
-        if (info.traits.output == ModelOutput.IMAGE || info.toolUse == false) emptyList() else tools.specs(toolSettings)
+    private fun toolsAvailable(info: ModelInfo): Boolean =
+        info.traits.output != ModelOutput.IMAGE && info.toolUse != false
+
+    private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings, chatId: String): List<ToolSpec> =
+        if (!toolsAvailable(info)) emptyList() else tools.specs(toolSettings, openedTools.opened(chatId))
 
     private suspend fun runTools(chatId: String, round: StreamingDraft, toolSettings: ToolSettings): Boolean {
         for (call in round.toolCalls) {
-            val outcome = if (isApproved(chatId, round, call, toolSettings)) {
+            // An unopened deferred tool is rejected by the registry; do not ask approval
+            // or apply the lock gate for a call that will not run.
+            val unopened = tools.isUnopenedDeferred(call.name, toolSettings, openedTools.opened(chatId))
+            val outcome = if (unopened || isApproved(chatId, round, call, toolSettings)) {
                 publish(chatId, round.copy(runningCallIds = setOf(call.id)))
-                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, background, call.id.takeUnless { incognito })) else ToolOutcome.error(LOCKED_REFUSAL)
+                if (unopened || gate.admit(call.name)) {
+                    tools.run(call, toolSettings, ToolContext(chatId, background, call.id.takeUnless { incognito }), openedTools.opened(chatId))
+                } else {
+                    ToolOutcome.error(LOCKED_REFUSAL)
+                }
             } else {
                 ToolOutcome.denied()
             }
+            openedTools.onToolOutcome(chatId, call.name, outcome)
             chats.appendToolResult(chatId, call.id, outcome.content, outcome.messageStatus, outcome.attachments)
         }
         return round.toolCalls.all(tools::endsTurn)
@@ -455,18 +467,20 @@ class ConversationRunner(
         return approvals.request(chatId, call)
     }
 
-    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, fullHistory: List<MessageEntity>, continuing: String, family: ModelFamily?): List<ChatTurn> {
+    private suspend fun buildTurns(chatId: String, agent: AgentProfile, toolSettings: ToolSettings, fullHistory: List<MessageEntity>, continuing: String, family: ModelFamily?, toolsAvailable: Boolean): List<ChatTurn> {
         val history = ContextDiet.diet(Compaction.effective(fullHistory))
         val contents = mutableMapOf<String, AttachmentContent>()
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }
         }
+        val opened = openedTools.opened(chatId)
         return TurnAssembler.assemble(systemPrompt.render(
                 agent,
-                tools.promptNotes(toolSettings),
+                tools.promptNotes(toolSettings, opened),
                 if (gate.privateContextAllowed()) memories.instant() else emptyList(),
                 activeSkills(toolSettings),
                 layer = PromptLayer.text(family),
+                deferredToolsBlock = if (toolsAvailable) deferredCatalogBlock(tools.deferredCatalog(toolSettings, opened)) else null,
             ), history, contents, continuing)
     }
 

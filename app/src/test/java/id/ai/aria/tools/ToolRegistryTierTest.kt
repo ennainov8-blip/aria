@@ -46,11 +46,6 @@ class ToolRegistryTierTest {
     }
 
     @Test
-    fun `legacy specs still show every non-OFF tool`() {
-        assertEquals(listOf("ask_user", "set_alarm"), registry.specs(settings).map { it.name })
-    }
-
-    @Test
     fun `deferred catalog lists unopened deferred tools and never OFF tools`() {
         assertEquals(
             listOf(ToolCatalogEntry("set_alarm", "Set an alarm for a given time")),
@@ -79,7 +74,6 @@ class ToolRegistryTierTest {
             listOf("ask_user note", "set_alarm note"),
             registry.promptNotes(settings, opened = setOf("set_alarm")),
         )
-        assertEquals(listOf("ask_user note", "set_alarm note"), registry.promptNotes(settings))
     }
 
     @Test

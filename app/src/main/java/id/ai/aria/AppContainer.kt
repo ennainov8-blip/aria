@@ -18,6 +18,7 @@ import id.ai.aria.data.changes.FileSnapshots
 import id.ai.aria.data.changes.RevisionBlobs
 import id.ai.aria.system.lifecycle.AppVisibility
 import id.ai.aria.conversation.GeneratedImages
+import id.ai.aria.conversation.OpenedTools
 import id.ai.aria.conversation.UserPrompts
 import id.ai.aria.tools.TodoWriteTool
 import id.ai.aria.tools.ToolOutputOverflow
@@ -210,14 +211,20 @@ class AppContainer(context: Context) {
     val mcpSignIn = McpSignIn(mcpOAuth, settings)
     val mcp = McpToolbox(httpClients, attachments, prompts, mcpOAuth, ::saveMcpSession, applicationScope)
 
+    // Deferred tools opened per chat; shared by SearchToolsTool and both conversation
+    // runners (normal and incognito, keyed by chat id). Process-lifetime only.
+    val openedTools = OpenedTools()
+
     // Filled in init once the registry exists; SearchToolsTool only calls it at search time.
-    // onOpened/openedProvider stay at their no-op/empty defaults until Task 4 wires the
-    // per-chat OpenedTools state owned by ConversationRunner.
     private lateinit var toolRegistryRef: ToolRegistry
 
     val tools = ToolRegistry(
         listOf(
-            SearchToolsTool(registryProvider = { toolRegistryRef }),
+            SearchToolsTool(
+                registryProvider = { toolRegistryRef },
+                openedProvider = openedTools::opened,
+                onOpened = openedTools::open,
+            ),
             WebSearchTool(WebSearcher(httpClients)),
             ReadWebpageTool(PageFetcher(httpClients)),
             WeatherTool(httpClients),
@@ -281,12 +288,12 @@ class AppContainer(context: Context) {
 
     val conversations = ConversationRunner(
         chats, settings, completions, systemPrompt, tools, attachments, approvals, prompts,
-        modelCatalog, GeneratedImages(attachments, httpClients), memories, skills, applicationScope, deviceLock,
+        modelCatalog, GeneratedImages(attachments, httpClients), memories, skills, applicationScope, deviceLock, openedTools,
     )
 
     private val incognitoConversations = ConversationRunner(
         incognitoChats, settings, completions, systemPrompt, tools, incognitoAttachments, approvals, prompts,
-        modelCatalog, GeneratedImages(incognitoAttachments, httpClients), memories, skills, applicationScope, deviceLock, incognito = true,
+        modelCatalog, GeneratedImages(incognitoAttachments, httpClients), memories, skills, applicationScope, deviceLock, openedTools, incognito = true,
     )
 
     fun chatSpace(incognito: Boolean): ChatSpace =

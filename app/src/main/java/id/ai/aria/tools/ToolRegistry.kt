@@ -36,8 +36,6 @@ class ToolRegistry(
 
     val all: List<Tool> get() = builtIn + connected().filter { it.spec.name !in builtInByName }
 
-    fun specs(settings: ToolSettings): List<ToolSpec> = specs(settings, opened = all.map { it.spec.name }.toSet())
-
     fun specs(settings: ToolSettings, opened: Set<String>): List<ToolSpec> =
         visible(settings, opened).map { it.spec }
 
@@ -79,8 +77,6 @@ class ToolRegistry(
     fun permission(toolName: String, settings: ToolSettings): ToolPermission =
         find(toolName)?.let { permission(it, settings) } ?: ToolPermission.OFF
 
-    fun promptNotes(settings: ToolSettings): List<String> = promptNotes(settings, opened = all.map { it.spec.name }.toSet())
-
     fun promptNotes(settings: ToolSettings, opened: Set<String>): List<String> =
         visible(settings, opened).mapNotNull { it.promptNote(settings) }.distinct()
 
@@ -95,17 +91,29 @@ class ToolRegistry(
 
     fun endsTurn(call: ToolCall): Boolean = find(call.name)?.endsTurn == true
 
-    suspend fun run(call: ToolCall, settings: ToolSettings, context: ToolContext): ToolOutcome {
-        val outcome = execute(call, settings, context)
+    /** True when [name] is a deferred tool that exists, is not OFF, and is not opened in this chat yet. */
+    fun isUnopenedDeferred(name: String, settings: ToolSettings, opened: Set<String>): Boolean {
+        val tool = find(name) ?: return false
+        return !isCore(tool) && name !in opened && permission(tool, settings) != ToolPermission.OFF
+    }
+
+    suspend fun run(call: ToolCall, settings: ToolSettings, context: ToolContext, opened: Set<String>): ToolOutcome {
+        val outcome = execute(call, settings, context, opened)
         return overflow?.bound(call, outcome) ?: outcome
     }
 
-    private suspend fun execute(call: ToolCall, settings: ToolSettings, context: ToolContext): ToolOutcome {
+    private suspend fun execute(call: ToolCall, settings: ToolSettings, context: ToolContext, opened: Set<String>): ToolOutcome {
         val tool = find(call.name)?.takeIf { permission(it, settings) != ToolPermission.OFF }
             ?: return ToolOutcome.error(
-                "Tool \"${call.name}\" does not exist or is turned off. Available tools: ${specs(settings).joinToString { it.name }}. " +
-                    "Pick one of them or answer without a tool.",
+                "Tool \"${call.name}\" does not exist or is turned off. Available tools: ${specs(settings, opened).joinToString { it.name }}. " +
+                    "Pick one of them, call search_tools to load additional tools, or answer without a tool.",
             )
+        if (!isCore(tool) && call.name !in opened) {
+            return ToolOutcome.error(
+                "Tool \"${call.name}\" is not loaded in this chat yet. " +
+                    "Call search_tools with related keywords to load it, then retry.",
+            )
+        }
         val arguments = parseArguments(call.arguments)
             ?: return ToolOutcome.error("Arguments are not a JSON object: ${call.arguments.take(ARGUMENT_PREVIEW_CHARS)}")
         return try {
