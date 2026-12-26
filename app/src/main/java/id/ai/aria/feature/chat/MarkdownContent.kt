@@ -138,8 +138,8 @@ private val roundedSpans: @Composable () -> ExtendedSpans = {
 }
 
 private val appMarkdownComponents: MarkdownComponents = markdownComponents(
-    codeFence = highlightedCodeFence,
-    codeBlock = highlightedCodeBlock,
+    codeFence = { model -> CodeBlockWithCopy(model, fenced = true) { highlightedCodeFence(model) } },
+    codeBlock = { model -> CodeBlockWithCopy(model, fenced = false) { highlightedCodeBlock(model) } },
     image = { model -> InTextPicture(model) },
     paragraph = { model -> FormulaParagraph(model) },
     table = { model -> ChatTable(model) },
