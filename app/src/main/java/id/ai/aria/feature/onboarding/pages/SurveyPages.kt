@@ -19,7 +19,7 @@ import com.composables.icons.materialsymbols.rounded.Screenshot_monitor
 import com.composables.icons.materialsymbols.rounded.Terminal
 import com.composables.icons.materialsymbols.rounded.Touch_app
 import id.ai.aria.R
-import id.ai.aria.data.settings.ModePreset
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.feature.mode.icon
 import id.ai.aria.feature.mode.summaryRes
 import id.ai.aria.feature.mode.titleRes
@@ -63,20 +63,20 @@ fun PlacesPage(answers: SurveyAnswers, onToggle: (Place) -> Unit) = MultiChoiceP
 )
 
 @Composable
-fun ModePage(state: OnboardingState, onChoose: (ModePreset) -> Unit) {
+fun ModePage(state: OnboardingState, onChoose: (ChatMode) -> Unit) {
     val recommended = state.recommended
     PageScaffold(
         title = stringResource(R.string.onboarding_mode_title),
         body = stringResource(R.string.onboarding_mode_body_none).takeIf { recommended == null },
     ) {
-        ModePreset.entries.forEachIndexed { index, preset ->
+        ChatMode.entries.forEachIndexed { index, mode ->
             ChoiceCard(
-                icon = preset.icon,
-                label = stringResource(preset.titleRes),
-                summary = stringResource(preset.summaryRes),
-                tag = stringResource(R.string.onboarding_mode_recommended).takeIf { preset == recommended },
-                selected = preset == state.preset,
-                onClick = { onChoose(preset) },
+                icon = mode.icon,
+                label = stringResource(mode.titleRes),
+                summary = stringResource(mode.summaryRes),
+                tag = stringResource(R.string.onboarding_mode_recommended).takeIf { mode == recommended },
+                selected = mode == state.mode,
+                onClick = { onChoose(mode) },
                 modifier = Modifier.reveal(minOf(2 + index, LAST_CARD_ORDER)),
             )
         }

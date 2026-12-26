@@ -70,7 +70,7 @@ fun DonePage(state: OnboardingState, departing: Boolean) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().reveal(2)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Summary(stringResource(R.string.onboarding_done_ai, state.providerName ?: stringResource(R.string.onboarding_done_ai_none)))
-                state.preset?.let { Summary(stringResource(R.string.onboarding_done_mode, stringResource(it.titleRes))) }
+                Summary(stringResource(R.string.onboarding_done_mode, stringResource(state.mode.titleRes)))
                 if (state.needs.assistant) {
                     Summary(stringResource(if (assistantHeld) R.string.onboarding_done_assistant_yes else R.string.onboarding_done_assistant_later))
                 }

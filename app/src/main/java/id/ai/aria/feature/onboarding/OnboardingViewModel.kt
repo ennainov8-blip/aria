@@ -12,7 +12,7 @@ import id.ai.aria.data.settings.ProviderProfile
 import id.ai.aria.llm.ProviderException
 import id.ai.aria.data.settings.AgentProfile
 import id.ai.aria.data.settings.AgentShape
-import id.ai.aria.data.settings.ModePreset
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.ModeSettings
 import id.ai.aria.data.settings.SettingsRepository
 import id.ai.aria.feature.mode.ModeController
@@ -31,8 +31,8 @@ import kotlinx.coroutines.launch
 data class OnboardingState(
     val steps: List<OnboardingStep>,
     val answers: SurveyAnswers,
-    val recommended: ModePreset?,
-    val preset: ModePreset?,
+    val recommended: ChatMode?,
+    val mode: ChatMode,
     val needs: SurveyNeeds,
     val language: AppLanguage,
     val cluster: List<AgentLook>,
@@ -61,7 +61,7 @@ class OnboardingViewModel(
 
     private data class Draft(
         val answers: SurveyAnswers = SurveyAnswers(),
-        val chosenPreset: ModePreset? = null,
+        val chosenMode: ChatMode? = null,
         val language: AppLanguage,
         val visited: Set<OnboardingStep> = emptySet(),
         val agentName: String? = null,
@@ -80,9 +80,9 @@ class OnboardingViewModel(
         begun ?: return@combine null
         val needs = Survey.needs(current.answers)
         val recommended = Survey.recommend(current.answers)
-        val preset = current.chosenPreset ?: recommended ?: begun.mode.preset
+        val mode = current.chosenMode ?: recommended ?: begun.mode.effectiveDefaultMode
         val facts = FlowFacts(
-            preset = preset ?: ModePreset.DEVELOPER,
+            mode = mode,
             needsProvider = !begun.hadProvider,
             needsAssistant = needs.assistant && !begun.assistantHeld,
             needsPermissions = absent.isNotEmpty(),
@@ -91,7 +91,7 @@ class OnboardingViewModel(
             steps = if (retake) OnboardingFlow.retake() else (OnboardingFlow.full(facts) + current.visited).distinct().sortedBy { it.ordinal },
             answers = current.answers,
             recommended = recommended,
-            preset = preset,
+            mode = mode,
             needs = needs,
             language = current.language,
             cluster = cluster,
@@ -116,7 +116,7 @@ class OnboardingViewModel(
         refreshPermissions()
     }
 
-    fun choosePreset(preset: ModePreset) = draft.update { it.copy(chosenPreset = preset) }
+    fun chooseMode(mode: ChatMode) = draft.update { it.copy(chosenMode = mode) }
 
     fun chooseLanguage(language: AppLanguage) = draft.update { it.copy(language = language) }
 
@@ -152,7 +152,9 @@ class OnboardingViewModel(
 
     suspend fun complete(skipped: Boolean) {
         val current = state.value
-        val chosen = current?.preset
+        // Only an explicit pick or a survey recommendation is applied; merely showing the
+        // effective (migrated) mode must not reset switches the user set by hand.
+        val chosen = draft.value.chosenMode ?: current?.recommended
         if (skipped || current == null || chosen == null) {
             modeController.update { it.copy(onboarded = true) }
             return

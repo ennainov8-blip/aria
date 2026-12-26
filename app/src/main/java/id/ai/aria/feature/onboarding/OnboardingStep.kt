@@ -1,6 +1,6 @@
 package id.ai.aria.feature.onboarding
 
-import id.ai.aria.data.settings.ModePreset
+import id.ai.aria.data.settings.ChatMode
 
 enum class OnboardingStep(val calm: Boolean) {
     WELCOME(calm = false),
@@ -19,7 +19,7 @@ enum class OnboardingStep(val calm: Boolean) {
 }
 
 data class FlowFacts(
-    val preset: ModePreset,
+    val mode: ChatMode,
     val needsProvider: Boolean,
     val needsAssistant: Boolean,
     val needsPermissions: Boolean,
@@ -31,7 +31,7 @@ object OnboardingFlow {
     fun retake(): List<OnboardingStep> = SURVEY
 
     fun full(facts: FlowFacts): List<OnboardingStep> {
-        val withAgents = facts.preset != ModePreset.EVERYDAY
+        val withAgents = facts.mode == ChatMode.CODING
         return buildList {
             add(OnboardingStep.WELCOME)
             add(OnboardingStep.ABOUT)

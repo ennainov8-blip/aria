@@ -1,6 +1,6 @@
 package id.ai.aria.feature.onboarding
 
-import id.ai.aria.data.settings.ModePreset
+import id.ai.aria.data.settings.ChatMode
 
 enum class Goal(val signal: Signal) {
     ASK(Signal.EVERYDAY),
@@ -48,14 +48,16 @@ data class SurveyNeeds(
 )
 
 object Survey {
-    fun recommend(answers: SurveyAnswers): ModePreset? {
+    fun recommend(answers: SurveyAnswers): ChatMode? {
         if (answers.goals.isEmpty() && answers.experience.isEmpty()) return null
         val power = answers.goals.count { it.signal == Signal.POWER } + answers.experience.count { it != Experience.NONE }
         val everyday = answers.goals.count { it.signal == Signal.EVERYDAY }
         return when {
-            power == 0 -> ModePreset.EVERYDAY
-            everyday == 0 && answers.goals.isNotEmpty() -> ModePreset.DEVELOPER
-            else -> ModePreset.BOTH
+            // Mixed answers used to land on the middle preset; with only Daily/Coding they stay Daily,
+            // and the advanced switches can still be turned on by hand.
+            power == 0 -> ChatMode.DAILY
+            everyday == 0 && answers.goals.isNotEmpty() -> ChatMode.CODING
+            else -> ChatMode.DAILY
         }
     }
 

@@ -183,11 +183,11 @@ Hasil fase: preset lama hilang, setiap chat/agent punya mode Daily atau Coding d
   - `fun ChatMode.profile(): ModeProfile`
   - Migrasi preset lama (Review Focus #4): `DEVELOPER` → mode default agent `CODING`; `EVERYDAY` dan `BOTH` → `DAILY`; kombinasi saklar manual (`preset == null`) → `DAILY` dengan saklar dipertahankan apa adanya. Saklar `phoneControl`/`shellAndFiles`/`mcp`/`multipleAgents` tidak diubah nilainya oleh migrasi.
 
-- [ ] **Step 1: Tulis test gagal** — nilai profil kedua mode persis seperti di atas; migrasi ketiga preset dan kombinasi manual; saklar tidak berubah setelah migrasi.
-- [ ] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.data.settings.ChatModeTest"`, Expected: FAIL.
-- [ ] **Step 3: Implementasikan** `ChatMode`/`ModeProfile`/migrasi; ganti UI pilihan preset di `ModeScreen` dan onboarding menjadi dua pilihan Daily/Coding dengan deskripsi singkat sesuai Global Constraints; saklar lanjutan tetap ditampilkan.
-- [ ] **Step 4: Jalankan test task ini + test penuh**, pastikan lolos.
-- [ ] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(mode): replace presets with Daily/Coding profiles`.
+- [x] **Step 1: Tulis test gagal** — nilai profil kedua mode persis seperti di atas; migrasi ketiga preset dan kombinasi manual; saklar tidak berubah setelah migrasi.
+- [x] **Step 2: Jalankan test, pastikan gagal** — `./gradlew :app:testDebugUnitTest --tests "id.ai.aria.data.settings.ChatModeTest"`, Expected: FAIL.
+- [x] **Step 3: Implementasikan** `ChatMode`/`ModeProfile`/migrasi; ganti UI pilihan preset di `ModeScreen` dan onboarding menjadi dua pilihan Daily/Coding dengan deskripsi singkat sesuai Global Constraints; saklar lanjutan tetap ditampilkan.
+- [x] **Step 4: Jalankan test task ini + test penuh**, pastikan lolos.
+- [x] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(mode): replace presets with Daily/Coding profiles`.
 
 ### Task 6: Mode tersimpan per chat dan per agent
 

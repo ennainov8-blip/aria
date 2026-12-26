@@ -1,6 +1,6 @@
 package id.ai.aria.feature.onboarding
 
-import id.ai.aria.data.settings.ModePreset
+import id.ai.aria.data.settings.ChatMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,26 +15,26 @@ class SurveyTest {
     }
 
     @Test
-    fun `everyday tasks without experience stay everyday`() {
+    fun `everyday tasks without experience recommend daily`() {
         val answers = SurveyAnswers(goals = setOf(Goal.ASK, Goal.REMINDERS), experience = setOf(Experience.NONE))
-        assertEquals(ModePreset.EVERYDAY, Survey.recommend(answers))
+        assertEquals(ChatMode.DAILY, Survey.recommend(answers))
     }
 
     @Test
-    fun `power tasks alone point to the developer mode`() {
+    fun `power tasks alone point to coding`() {
         val answers = SurveyAnswers(goals = setOf(Goal.FILES_CODE, Goal.AUTOMATE), experience = setOf(Experience.TERMINAL))
-        assertEquals(ModePreset.DEVELOPER, Survey.recommend(answers))
+        assertEquals(ChatMode.CODING, Survey.recommend(answers))
     }
 
     @Test
-    fun `both kinds of tasks give the middle mode`() {
+    fun `both kinds of tasks recommend daily`() {
         val answers = SurveyAnswers(goals = setOf(Goal.ASK, Goal.FILES_CODE))
-        assertEquals(ModePreset.BOTH, Survey.recommend(answers))
+        assertEquals(ChatMode.DAILY, Survey.recommend(answers))
     }
 
     @Test
-    fun `experience alone without any stated task gives the middle mode`() {
-        assertEquals(ModePreset.BOTH, Survey.recommend(SurveyAnswers(experience = setOf(Experience.API_KEY))))
+    fun `experience alone without any stated task recommends daily`() {
+        assertEquals(ChatMode.DAILY, Survey.recommend(SurveyAnswers(experience = setOf(Experience.API_KEY))))
     }
 
     @Test

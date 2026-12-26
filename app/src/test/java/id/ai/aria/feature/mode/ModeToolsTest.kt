@@ -1,6 +1,6 @@
 package id.ai.aria.feature.mode
 
-import id.ai.aria.data.settings.ModePreset
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.ModeSettings
 import id.ai.aria.data.settings.ToolPermission
 import id.ai.aria.data.settings.ToolSettings
@@ -10,7 +10,7 @@ import org.junit.Test
 
 class ModeToolsTest {
     private val everything = ModeSettings()
-    private val everyday = everything.with(ModePreset.EVERYDAY, phoneControl = false)
+    private val everyday = everything.with(ChatMode.DAILY, phoneControl = false)
 
     @Test
     fun `switching a group off silences its tools`() {

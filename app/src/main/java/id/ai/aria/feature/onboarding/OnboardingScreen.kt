@@ -172,7 +172,7 @@ private fun StepPage(step: OnboardingStep, state: OnboardingState, viewModel: On
         OnboardingStep.GOALS -> GoalsPage(state.answers) { goal -> viewModel.answer { it.toggle(goal) } }
         OnboardingStep.EXPERIENCE -> ExperiencePage(state.answers) { item -> viewModel.answer { it.toggle(item) } }
         OnboardingStep.PLACES -> PlacesPage(state.answers) { place -> viewModel.answer { it.toggle(place) } }
-        OnboardingStep.MODE -> ModePage(state, viewModel::choosePreset)
+        OnboardingStep.MODE -> ModePage(state, viewModel::chooseMode)
         OnboardingStep.AGENTS -> AgentsPage(state)
         OnboardingStep.ABILITIES -> AbilitiesPage()
         OnboardingStep.DONE -> DonePage(state, departing)

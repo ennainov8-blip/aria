@@ -974,13 +974,10 @@
     <string name="assistant_invoke_system_hint">Some phones draw it while the screen is read. Turn off “Use text from screen” to hide it, but the agent loses screen text.</string>
     <string name="settings_mode">Mode</string>
     <string name="settings_agent_single">Agent</string>
-    <string name="mode_everyday">Everyday</string>
-    <string name="mode_both">A bit of both</string>
-    <string name="mode_developer">I\'ll figure it out</string>
-    <string name="mode_custom">Custom set</string>
-    <string name="mode_everyday_summary">Chat and assistant</string>
-    <string name="mode_both_summary">Plus advanced features</string>
-    <string name="mode_developer_summary">Everything is on</string>
+    <string name="mode_daily">Daily</string>
+    <string name="mode_coding">Coding</string>
+    <string name="mode_daily_summary">Chat, phone control, web, memory and reminders</string>
+    <string name="mode_coding_summary">Linux environment, files, Git, tests and builds</string>
     <string name="mode_hint">Choose what the app shows. Hidden things are not deleted: turn the switch back on and they return. Phone control and shell also switch off their tools.</string>
     <string name="mode_switches">What is on</string>
     <string name="mode_phone_control">Phone control</string>

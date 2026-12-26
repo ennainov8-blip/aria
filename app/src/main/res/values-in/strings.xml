@@ -926,13 +926,10 @@
     <string name="assistant_invoke_system_hint">Beberapa ponsel menggambarnya saat layar dibaca. Matikan “Gunakan teks dari layar” untuk menyembunyikannya, tetapi agen kehilangan teks layar.</string>
     <string name="settings_mode">Mode</string>
     <string name="settings_agent_single">Agen</string>
-    <string name="mode_everyday">Sehari-hari</string>
-    <string name="mode_both">Sedikit keduanya</string>
-    <string name="mode_developer">Aku bisa sendiri</string>
-    <string name="mode_custom">Pilihan sendiri</string>
-    <string name="mode_everyday_summary">Obrolan dan asisten</string>
-    <string name="mode_both_summary">Ditambah fitur lanjutan</string>
-    <string name="mode_developer_summary">Semuanya aktif</string>
+    <string name="mode_daily">Daily</string>
+    <string name="mode_coding">Coding</string>
+    <string name="mode_daily_summary">Obrolan, kendali ponsel, web, memori, dan pengingat</string>
+    <string name="mode_coding_summary">Environment Linux, file, Git, tes, dan build</string>
     <string name="mode_hint">Pilih apa yang ditampilkan aplikasi. Yang disembunyikan tidak dihapus: nyalakan lagi sakelarnya dan semuanya kembali. Kendali ponsel dan shell juga mematikan alat-alatnya.</string>
     <string name="mode_switches">Yang aktif</string>
     <string name="mode_phone_control">Kendali ponsel</string>

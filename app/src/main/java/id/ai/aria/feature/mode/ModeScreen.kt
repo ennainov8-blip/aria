@@ -17,13 +17,12 @@ import com.composables.icons.materialsymbols.rounded.Chat
 import com.composables.icons.materialsymbols.rounded.Chevron_right
 import com.composables.icons.materialsymbols.rounded.Extension
 import com.composables.icons.materialsymbols.rounded.Groups
-import com.composables.icons.materialsymbols.rounded.Layers
 import com.composables.icons.materialsymbols.rounded.Refresh
 import com.composables.icons.materialsymbols.rounded.Terminal
 import com.composables.icons.materialsymbols.rounded.Tips_and_updates
 import com.composables.icons.materialsymbols.rounded.Touch_app
 import id.ai.aria.R
-import id.ai.aria.data.settings.ModePreset
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.feature.settings.CardGroup
 import id.ai.aria.feature.settings.CardGroupScope
 import id.ai.aria.feature.settings.SectionCaption
@@ -44,15 +43,15 @@ fun ModeScreen(onBack: () -> Unit, onRetakeSurvey: () -> Unit, onRetakeOnboardin
         Column(Modifier.settingsPage(padding)) {
             SectionCaption(stringResource(R.string.mode_hint))
             CardGroup {
-                ModePreset.entries.forEach { preset ->
-                    card(preset) { shape ->
+                ChatMode.entries.forEach { mode ->
+                    card(mode) { shape ->
                         SettingCard(
-                            icon = preset.icon,
-                            title = stringResource(preset.titleRes),
-                            summary = stringResource(preset.summaryRes),
+                            icon = mode.icon,
+                            title = stringResource(mode.titleRes),
+                            summary = stringResource(mode.summaryRes),
                             shape = shape,
-                            selected = current.preset == preset,
-                            onClick = { viewModel.update { it.with(preset, phoneControl = it.phoneControl) } },
+                            selected = current.effectiveDefaultMode == mode,
+                            onClick = { viewModel.update { it.with(mode, phoneControl = it.phoneControl) } },
                         )
                     }
                 }
@@ -117,27 +116,24 @@ private fun CardGroupScope.switchCard(
     }
 }
 
-val ModePreset.icon: ImageVector
+val ChatMode.icon: ImageVector
     get() = when (this) {
-        ModePreset.EVERYDAY -> MaterialSymbols.Rounded.Chat
-        ModePreset.BOTH -> MaterialSymbols.Rounded.Layers
-        ModePreset.DEVELOPER -> MaterialSymbols.Rounded.Terminal
+        ChatMode.DAILY -> MaterialSymbols.Rounded.Chat
+        ChatMode.CODING -> MaterialSymbols.Rounded.Terminal
     }
 
 @get:StringRes
-val ModePreset.titleRes: Int
+val ChatMode.titleRes: Int
     get() = when (this) {
-        ModePreset.EVERYDAY -> R.string.mode_everyday
-        ModePreset.BOTH -> R.string.mode_both
-        ModePreset.DEVELOPER -> R.string.mode_developer
+        ChatMode.DAILY -> R.string.mode_daily
+        ChatMode.CODING -> R.string.mode_coding
     }
 
 @get:StringRes
-val ModePreset.summaryRes: Int
+val ChatMode.summaryRes: Int
     get() = when (this) {
-        ModePreset.EVERYDAY -> R.string.mode_everyday_summary
-        ModePreset.BOTH -> R.string.mode_both_summary
-        ModePreset.DEVELOPER -> R.string.mode_developer_summary
+        ChatMode.DAILY -> R.string.mode_daily_summary
+        ChatMode.CODING -> R.string.mode_coding_summary
     }
 
 private val RETAKE_TOP = 16.dp

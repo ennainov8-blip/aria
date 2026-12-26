@@ -181,7 +181,7 @@ private fun searchRows(pages: List<SettingsPage>, mode: ModeSettings): List<Sett
 @Composable
 private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: ToolRegistry, isAssistant: Boolean, reminderCount: Int): String? = when (page) {
     SettingsPage.MODELS -> modelsSummary(settings)
-    SettingsPage.MODE -> stringResource(settings.mode.preset?.titleRes ?: R.string.mode_custom)
+    SettingsPage.MODE -> stringResource(settings.mode.effectiveDefaultMode.titleRes)
     SettingsPage.AGENT -> stringResource(R.string.settings_agent_summary, settings.agents.active.name)
     SettingsPage.MEMORY -> memorySummary(settings)
     SettingsPage.CHAT -> stringResource(R.string.settings_chat_summary)
