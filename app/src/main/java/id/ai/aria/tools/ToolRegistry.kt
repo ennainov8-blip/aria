@@ -58,7 +58,7 @@ class ToolRegistry(
     private fun visible(settings: ToolSettings, opened: Set<String>): List<Tool> =
         all.filter { permission(it, settings) != ToolPermission.OFF && (isCore(it) || it.spec.name in opened) }
 
-    private fun isCore(tool: Tool): Boolean = tool.tier == ToolTier.CORE || tool.spec.name in CORE_TOOL_NAMES
+    private fun isCore(tool: Tool): Boolean = tool.tier == ToolTier.CORE
 
     private fun summaryOf(description: String): String =
         description.replace(WHITESPACE, " ").trim().substringBefore(". ").trim().removeSuffix(".")
@@ -111,6 +111,7 @@ class ToolRegistry(
         runCatching { json.parseToJsonElement(raw.ifBlank { "{}" }) as? JsonObject }.getOrNull()
 
     companion object {
+        // Declarative list of core tool names; visibility is decided by Tool.tier alone.
         val CORE_TOOL_NAMES: Set<String> = setOf(
             "ask_user",
             "use_skill",

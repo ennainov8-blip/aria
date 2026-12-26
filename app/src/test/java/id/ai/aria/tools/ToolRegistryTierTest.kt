@@ -94,6 +94,25 @@ class ToolRegistryTierTest {
     }
 
     @Test
+    fun `tier alone decides core visibility, not the core name list`() {
+        val tierRegistry = ToolRegistry(
+            listOf(
+                fakeTool("ask_user", "Deferred tool reusing a core name. It stays deferred.", ToolTier.DEFERRED),
+                fakeTool("custom_core", "Core tool outside the name list. It stays core.", ToolTier.CORE),
+            ),
+        )
+
+        assertEquals(
+            listOf("custom_core"),
+            tierRegistry.specs(ToolSettings(), opened = emptySet()).map { it.name },
+        )
+        assertEquals(
+            listOf(ToolCatalogEntry("ask_user", "Deferred tool reusing a core name")),
+            tierRegistry.deferredCatalog(ToolSettings(), opened = emptySet()),
+        )
+    }
+
+    @Test
     fun `core tool names are the 13 existing core tools`() {
         assertEquals(
             setOf(
