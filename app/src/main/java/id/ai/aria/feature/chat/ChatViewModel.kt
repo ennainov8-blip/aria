@@ -29,6 +29,7 @@ import id.ai.aria.data.chat.ChatLook
 import id.ai.aria.data.chat.ChatRepository
 import id.ai.aria.data.usage.ChatUsage
 import id.ai.aria.data.db.ChatEntity
+import id.ai.aria.data.db.chatMode
 import id.ai.aria.data.db.selection
 import id.ai.aria.data.files.ViewableFile
 import id.ai.aria.data.settings.AgentProfile
@@ -36,6 +37,7 @@ import id.ai.aria.data.settings.AgentSettings
 import id.ai.aria.data.settings.AttachMenuStyle
 import id.ai.aria.data.settings.ChangesStyle
 import id.ai.aria.data.settings.ChatHeaderStyle
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.ChatSettings
 import id.ai.aria.data.settings.ContextDisplay
 import id.ai.aria.data.settings.HeaderDecoration
@@ -74,6 +76,8 @@ data class ChatUiState(
     val title: UiText = NEW_CHAT_TITLE,
     val agentId: String? = null,
     val agentName: String = AgentProfile.DEFAULT_AGENT_NAME,
+    /** Explicit mode picked for this chat; null follows the agent, then the global default. */
+    val mode: ChatMode? = null,
     val modelId: String? = null,
     val selection: ModelSelection? = null,
     val modelFamily: ModelFamily? = null,
@@ -142,6 +146,7 @@ class ChatViewModel(
     private val earlierPages = MutableStateFlow(0)
     private val offerDismissed = MutableStateFlow(false)
     private val pendingAgentId = MutableStateFlow<String?>(null)
+    private val pendingMode = MutableStateFlow<ChatMode?>(null)
 
     val errors: StateFlow<UiText?> = _errors.asStateFlow()
 
@@ -162,15 +167,15 @@ class ChatViewModel(
     val state: StateFlow<ChatUiState> = chatId
         .flatMapLatest { id ->
             if (id == null) {
-                combine(appSettings, pendingSelection, pendingAgentId) { current, chosen, chosenAgentId ->
+                combine(appSettings, pendingSelection, pendingAgentId, pendingMode) { current, chosen, chosenAgentId, chosenMode ->
                     val agent = current.agents.resolve(chosenAgentId)
-                    ChatUiState(agentId = agent.id, agentName = agent.name).withChatSettings(current.chat).withSelection(chosen ?: current.activeSelection, current.chat)
+                    ChatUiState(agentId = agent.id, agentName = agent.name, mode = chosenMode).withChatSettings(current.chat).withSelection(chosen ?: current.activeSelection, current.chat)
                 }
             } else {
                 combine(chats.observeChat(id), chats.observeBranch(id), runner.drafts, appSettings, pendingFocus) { chat, branch, drafts, current, focus ->
                     val agent = current.agents.forChat(chat?.agentId)
                     buildState(id, chat, branch, drafts[id], focus)
-                        .copy(agentId = agent.id, agentName = agent.name)
+                        .copy(agentId = agent.id, agentName = agent.name, mode = chat?.chatMode)
                         .withChatSettings(current.chat)
                         .copy(canSpeak = current.voice.hasProviders)
                         .withSelection(chat?.selection ?: current.activeSelection, current.chat)
@@ -294,7 +299,7 @@ class ChatViewModel(
             val id = chatId.value
             try {
                 if (id == null) {
-                    chatId.value = runner.startChat(text, attached, pendingSelection.value, state.value.agentId, screenNote()).id
+                    chatId.value = runner.startChat(text, attached, pendingSelection.value, state.value.agentId, screenNote(), pendingMode.value).id
                 } else {
                     runner.send(id, text, attached)
                 }
@@ -378,6 +383,12 @@ class ChatViewModel(
     fun selectAgent(agentId: String) {
         val id = chatId.value
         if (id == null) pendingAgentId.value = agentId else viewModelScope.launch { chats.setAgent(id, agentId) }
+    }
+
+    /** Picks this chat's mode (null = follow agent/default); history and opened tools are kept. */
+    fun selectMode(mode: ChatMode?) {
+        val id = chatId.value
+        if (id == null) pendingMode.value = mode else viewModelScope.launch { chats.setMode(id, mode) }
     }
 
     private fun ChatUiState.withChatSettings(chat: ChatSettings) = copy(

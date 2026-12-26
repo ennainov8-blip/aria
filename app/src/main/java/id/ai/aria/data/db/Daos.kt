@@ -123,6 +123,9 @@ interface ChatDao {
     @Query("UPDATE chats SET agentId = :agentId WHERE id = :id")
     suspend fun setAgent(id: String, agentId: String)
 
+    @Query("UPDATE chats SET mode = :mode WHERE id = :id")
+    suspend fun setMode(id: String, mode: String?)
+
     @Query("DELETE FROM chats WHERE id = :id")
     suspend fun delete(id: String)
 

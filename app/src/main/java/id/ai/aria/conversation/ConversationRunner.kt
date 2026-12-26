@@ -11,6 +11,7 @@ import id.ai.aria.data.db.MessageEntity
 import id.ai.aria.data.db.MessageRole
 import id.ai.aria.data.db.MessageStatus
 import id.ai.aria.data.settings.AgentProfile
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.AppSettings
 import id.ai.aria.data.settings.ProviderProfile
 import id.ai.aria.data.settings.SettingsRepository
@@ -134,10 +135,11 @@ class ConversationRunner(
         selection: ModelSelection? = null,
         agentId: String? = null,
         screenNote: String? = null,
+        mode: ChatMode? = null,
     ): ChatEntity {
         val current = settings.current()
         val chosen = selection ?: current.activeSelection ?: throw NoModelConfiguredException()
-        val chat = chats.createChat(titleFrom(text, attached), chosen, current.agent(agentId).id)
+        val chat = chats.createChat(titleFrom(text, attached), chosen, current.agent(agentId).id, mode)
         send(chat.id, text, attached, screenNote)
         return chat
     }

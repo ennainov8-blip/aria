@@ -1,6 +1,8 @@
 package id.ai.aria.data.db
 
 import androidx.room.ColumnInfo
+import id.ai.aria.data.settings.AgentProfile
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.ModelSelection
 import id.ai.aria.llm.models.ReasoningEffort
 import androidx.room.Entity
@@ -32,10 +34,26 @@ data class ChatEntity(
     val trashedAt: Long? = null,
     val agentId: String? = null,
     val leafId: String? = null,
+    /** Explicit [ChatMode] name for this chat; null follows the agent, then the global default. */
+    val mode: String? = null,
+    /** Coding project folder for this chat; null until one is picked. */
+    val projectPath: String? = null,
 )
 
 val ChatEntity.selection: ModelSelection?
     get() = if (providerId != null && !modelId.isNullOrBlank()) ModelSelection(providerId, modelId, reasoningEffort?.let(ReasoningEffort::fromWire)) else null
+
+/** The chat's explicit mode, or null when unset or stored by a newer/older build. */
+val ChatEntity.chatMode: ChatMode?
+    get() = ChatMode.entries.firstOrNull { it.name == mode }
+
+/**
+ * The mode a chat runs in: the chat's own choice when set, else its agent's, else [fallback]
+ * (the effective global default from ModeSettings). Old chats have a null mode column, so they
+ * follow their agent/default instead of being pinned to Daily.
+ */
+fun resolveMode(chat: ChatEntity?, agent: AgentProfile, fallback: ChatMode): ChatMode =
+    chat?.chatMode ?: agent.mode ?: fallback
 
 @Serializable
 enum class TitleSource { FIRST_MESSAGE, GENERATED, USER }

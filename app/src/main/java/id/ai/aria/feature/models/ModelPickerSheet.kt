@@ -50,7 +50,9 @@ import com.composables.icons.materialsymbols.rounded.Tune
 import com.composables.icons.materialsymbols.rounded.Visibility
 import id.ai.aria.R
 import id.ai.aria.ui.components.spinWhile
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.ModelSelection
+import id.ai.aria.feature.mode.ModeChoiceRow
 import id.ai.aria.llm.models.ModelVendor
 import id.ai.aria.ui.components.SearchField
 import id.ai.aria.ui.components.bottomEdgeFade
@@ -72,6 +74,9 @@ fun ModelPickerSheet(
     onSelectModel: (ModelSelection) -> Unit,
     onSelectAgent: (String) -> Unit,
     onDismiss: () -> Unit,
+    /** This chat's explicit mode (null = Default); the mode row only shows when [onSelectMode] is set. */
+    mode: ChatMode? = null,
+    onSelectMode: ((ChatMode?) -> Unit)? = null,
 ) {
     val viewModel = appViewModel(key = "model-picker") { ModelPickerViewModel(model?.providerId, it.settings, it.modelCatalog) }
     val agents by viewModel.agents.collectAsStateWithLifecycle()
@@ -82,6 +87,17 @@ fun ModelPickerSheet(
 
     AppBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.clickHaptics()) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT_FRACTION)) {
+            if (onSelectMode != null) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.settings_mode), style = MaterialTheme.typography.titleSmall)
+                    ModeChoiceRow(selected = mode, onSelect = onSelectMode)
+                    Text(
+                        stringResource(R.string.chat_mode_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             if (showsAgents) PickerTabs(tab, onSelect = { tab = it })
             when (if (showsAgents) tab else PickerTab.MODEL) {
                 PickerTab.MODEL -> ModelTab(viewModel, model, onSelectModel, onDismiss, modelListState)

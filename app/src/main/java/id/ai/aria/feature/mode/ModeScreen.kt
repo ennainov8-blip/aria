@@ -1,10 +1,16 @@
 package id.ai.aria.feature.mode
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -113,6 +119,25 @@ private fun CardGroupScope.switchCard(
             onCheckedChange = onChange,
             shape = shape,
         )
+    }
+}
+
+/**
+ * Daily/Coding picker for one chat or agent; [selected] null is the explicit "Default" choice
+ * (follow the agent / global default), so an unset mode stays distinguishable from Daily.
+ */
+@Composable
+fun ModeChoiceRow(selected: ChatMode?, onSelect: (ChatMode?) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.mode_default)) })
+        ChatMode.entries.forEach { mode ->
+            FilterChip(
+                selected = selected == mode,
+                onClick = { onSelect(mode) },
+                label = { Text(stringResource(mode.titleRes)) },
+                leadingIcon = { Icon(mode.icon, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+            )
+        }
     }
 }
 

@@ -63,6 +63,7 @@ import id.ai.aria.data.settings.AgentProfile
 import id.ai.aria.data.settings.AgentShape
 import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.data.settings.VoiceSettings
+import id.ai.aria.feature.mode.ModeChoiceRow
 import id.ai.aria.ui.avatar.AgentLook
 import id.ai.aria.ui.components.AgentAvatar
 import id.ai.aria.ui.components.FormField
@@ -239,6 +240,9 @@ fun AgentEditorScreen(agentId: String?, onOpenPage: (String) -> Unit, onDone: ()
                     trailingContent = { Icon(MaterialSymbols.Rounded.Chevron_right, contentDescription = null) },
                 ) { Text(stringResource(entry.title), style = MaterialTheme.typography.titleMediumEmphasized) }
             }
+            SectionHeader(stringResource(R.string.settings_mode))
+            ModeChoiceRow(selected = vm.agent.mode, onSelect = { vm.agent = vm.agent.copy(mode = it) })
+            HintText(stringResource(R.string.agent_mode_hint))
         }
     }
 }

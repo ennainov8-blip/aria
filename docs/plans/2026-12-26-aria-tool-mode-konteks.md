@@ -202,11 +202,11 @@ Hasil fase: preset lama hilang, setiap chat/agent punya mode Daily atau Coding d
 - Consumes: `ChatMode` dari Task 5; `AgentSettings.forChat(agentId)`.
 - Produces: `fun resolveMode(chat: ChatEntity?, agent: AgentProfile): ChatMode` — mode chat bila diset, selain itu mode agent. Chat lama (kolom baru bernilai default) terbaca `DAILY` kecuali agent-nya `CODING` hasil migrasi Task 5 (Review Focus #4).
 
-- [ ] **Step 1: Tulis test gagal** — resolusi chat-menang-atas-agent, agent dipakai bila chat null, JSON agent lama tanpa `mode` terbaca `DAILY`.
-- [ ] **Step 2: Jalankan test, pastikan gagal.**
-- [ ] **Step 3: Implementasikan** kolom, migrasi, field agent, dan pemilih mode di UI (dua pilihan Daily/Coding; mengganti mode chat tidak menghapus riwayat dan tidak mereset tool yang sudah terbuka di chat itu).
-- [ ] **Step 4: Jalankan test penuh**, pastikan lolos.
-- [ ] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(mode): store Daily/Coding per chat and agent`.
+- [x] **Step 1: Tulis test gagal** — resolusi chat-menang-atas-agent, agent dipakai bila chat null, JSON agent lama tanpa `mode` terbaca `DAILY`.
+- [x] **Step 2: Jalankan test, pastikan gagal.**
+- [x] **Step 3: Implementasikan** kolom, migrasi, field agent, dan pemilih mode di UI (dua pilihan Daily/Coding; mengganti mode chat tidak menghapus riwayat dan tidak mereset tool yang sudah terbuka di chat itu).
+- [x] **Step 4: Jalankan test penuh**, pastikan lolos.
+- [x] **Step 5: Commit** (hanya atas perintah eksplisit al): pesan `feat(mode): store Daily/Coding per chat and agent`.
 
 ### Task 7: Terapkan profil mode ke run (tool, environment, batas, prompt, folder proyek)
 

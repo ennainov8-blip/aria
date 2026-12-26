@@ -27,6 +27,8 @@ data class AgentProfile(
     val workingShapes: List<AgentShape> = DEFAULT_WORKING_SHAPES,
     val toolPermissions: Map<String, ToolPermission> = emptyMap(),
     val voice: AgentVoice = AgentVoice(),
+    /** Explicit mode for this agent's chats; null follows the global default. */
+    val mode: ChatMode? = null,
 ) {
     fun tools(base: ToolSettings): ToolSettings {
         val merged = base.permissions + toolPermissions

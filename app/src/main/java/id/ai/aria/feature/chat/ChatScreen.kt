@@ -264,6 +264,8 @@ fun ChatScreen(
             onSelectModel = viewModel::selectModel,
             onSelectAgent = viewModel::selectAgent,
             onDismiss = { pickingModel = false },
+            mode = state.mode,
+            onSelectMode = viewModel::selectMode,
         )
     }
 

@@ -976,6 +976,9 @@
     <string name="settings_agent_single">Agent</string>
     <string name="mode_daily">Daily</string>
     <string name="mode_coding">Coding</string>
+    <string name="mode_default">Default</string>
+    <string name="agent_mode_hint">Chats with this agent use this mode unless the chat picks its own. Default follows the mode in Settings.</string>
+    <string name="chat_mode_hint">This chat only. Default follows the agent, then the mode in Settings.</string>
     <string name="mode_daily_summary">Chat, phone control, web, memory and reminders</string>
     <string name="mode_coding_summary">Linux environment, files, Git, tests and builds</string>
     <string name="mode_hint">Choose what the app shows. Hidden things are not deleted: turn the switch back on and they return. Phone control and shell also switch off their tools.</string>

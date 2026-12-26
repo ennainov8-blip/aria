@@ -14,6 +14,7 @@ import id.ai.aria.data.db.MessageHit
 import id.ai.aria.data.db.MessageRole
 import id.ai.aria.data.db.MessageStatus
 import id.ai.aria.data.db.TitleSource
+import id.ai.aria.data.settings.ChatMode
 import id.ai.aria.data.settings.ModelSelection
 import id.ai.aria.llm.TokenUsage
 import kotlinx.coroutines.flow.Flow
@@ -61,7 +62,7 @@ class ChatRepository(
 
     suspend fun history(chatId: String): List<MessageEntity> = messageDao.path(chatId)
 
-    suspend fun createChat(title: String, selection: ModelSelection, agentId: String): ChatEntity {
+    suspend fun createChat(title: String, selection: ModelSelection, agentId: String, mode: ChatMode? = null): ChatEntity {
         val now = clock()
         val chat = ChatEntity(
             id = UUID.randomUUID().toString(),
@@ -72,6 +73,7 @@ class ChatRepository(
             modelId = selection.modelId,
             reasoningEffort = selection.reasoningEffort?.wireName,
             agentId = agentId,
+            mode = mode?.name,
         )
         chatDao.insert(chat)
         return chat
@@ -219,6 +221,9 @@ class ChatRepository(
         chatDao.setModel(chatId, selection.providerId, selection.modelId, selection.reasoningEffort?.wireName)
 
     suspend fun setAgent(chatId: String, agentId: String) = chatDao.setAgent(chatId, agentId)
+
+    /** Sets or clears (null = follow agent/default) the chat's mode; history and opened tools stay. */
+    suspend fun setMode(chatId: String, mode: ChatMode?) = chatDao.setMode(chatId, mode?.name)
 
     suspend fun trash(chatIds: Collection<String>) {
         chatDao.setTrashed(chatIds.toList(), clock())
