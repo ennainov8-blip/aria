@@ -197,6 +197,9 @@ fun ReplySegmentContent(
     changes: ReplyChanges? = null,
     changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     onOpenChanges: (() -> Unit)? = null,
+    // True only when this segment is its own LazyColumn row (split reply):
+    // its height must be right on the first measure, see MarkdownContent.
+    parseImmediately: Boolean = false,
 ) {
     val corner: (@Composable () -> Unit)? = if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.COMPACT) {
         { ChangesCorner(changes, onOpenChanges) }
@@ -217,7 +220,13 @@ fun ReplySegmentContent(
             }
         }
         is ReplySegment.Text -> QuotableSelection {
-            ReplyText(segment.markdown, segment.isStreaming, typing, isStopped = segment.isStopped)
+            ReplyText(
+                segment.markdown,
+                segment.isStreaming,
+                typing,
+                isStopped = segment.isStopped,
+                parseImmediately = parseImmediately,
+            )
         }
         is ReplySegment.Work -> WorkBlock(segment.part, trailing = corner.takeIf { segment.partIndex == 0 })
         is ReplySegment.Approval -> ApprovalCard(segment.call, onDecision = { onApproval(segment.call, it) })

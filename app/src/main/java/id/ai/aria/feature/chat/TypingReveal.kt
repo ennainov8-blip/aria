@@ -25,10 +25,17 @@ import org.intellij.markdown.MarkdownTokenTypes
 import kotlin.math.ceil
 
 @Composable
-fun ReplyText(text: String, isStreaming: Boolean, style: TypingStyle, modifier: Modifier = Modifier, isStopped: Boolean = false) {
+fun ReplyText(
+    text: String,
+    isStreaming: Boolean,
+    style: TypingStyle,
+    modifier: Modifier = Modifier,
+    isStopped: Boolean = false,
+    parseImmediately: Boolean = false,
+) {
     val startedLive = remember { isStreaming }
     if (!style.isAnimated || !startedLive) {
-        MarkdownContent(text, modifier)
+        MarkdownContent(text, modifier, parseImmediately = parseImmediately)
         return
     }
     val tail = style.fadeTailChars

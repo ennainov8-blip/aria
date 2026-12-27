@@ -54,12 +54,17 @@ import id.ai.aria.ui.pictures.PictureSyntax
 import org.intellij.markdown.ast.getTextInNode
 
 @Composable
-fun MarkdownContent(text: String, modifier: Modifier = Modifier) {
+fun MarkdownContent(text: String, modifier: Modifier = Modifier, parseImmediately: Boolean = false) {
     val reply = rememberReplyMarkdown(text)
     val blocks = remember(reply.markdown) { MarkdownBlocks.split(reply.markdown) }
     MarkdownBlocksContent(blocks, reply, modifier) { block ->
         Markdown(
-            markdownState = rememberMarkdownState(block.markdown, retainState = true),
+            // Split reply rows parse immediately so the row measures at its
+            // real height on entry. The async parse starts in a loading
+            // state (or retains the reused slot's previous segment), which
+            // temporarily collapses the distance to the bottom of the
+            // reverse list and lets a scroll clamp straight to the end.
+            markdownState = rememberMarkdownState(block.markdown, retainState = true, immediate = parseImmediately),
             modifier = Modifier.fillMaxWidth(),
             colors = appMarkdownColors(),
             typography = appMarkdownTypography(),

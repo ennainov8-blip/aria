@@ -629,6 +629,7 @@ fun MessageList(
                             changes = changes[row.reply.id],
                             changesStyle = changesStyle,
                             onOpenChanges = onOpenChanges?.let { open -> { open(row.reply.id) } },
+                            parseImmediately = true,
                         )
                     }
                 }
