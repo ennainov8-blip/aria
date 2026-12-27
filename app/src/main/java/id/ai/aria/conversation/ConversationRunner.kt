@@ -429,7 +429,7 @@ class ConversationRunner(
             }
         } finally {
             _drafts.update { drafts -> if (jobs[chatId].let { it == null || it === self }) drafts - chatId else drafts }
-            deliverQueuedLater(chatId, takeQueue(chatId))
+            deliverQueuedLater(chatId, takeQueue(chatId, release = self))
         }
     }
 
