@@ -412,9 +412,7 @@ class ConversationRunner(
                         // completed tool results are already saved above, so a closing message
                         // ends the run cleanly; a finished answer needs none. Queued messages
                         // stay queued and start a fresh run (fresh budget) from the finally.
-                        if (budget != null && shouldStopForBudget(spent, budget) &&
-                            (!finishing || !_queues.value[chatId].isNullOrEmpty())
-                        ) {
+                        if (budget != null && shouldStopForBudget(spent, budget)) {
                             if (!finishing) saveBudgetClosing(chatId, model, spent, budget)
                             else if (answered) labelLater(chatId, model, current)
                             return
