@@ -1,5 +1,6 @@
 package id.ai.aria.data.settings
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -18,8 +19,19 @@ data class ChatSettings(
     val typing: TypingStyle = TypingStyle(),
     val contextWindows: Map<String, Int> = emptyMap(),
     val compactSuggestAt: Int = DEFAULT_COMPACT_SUGGEST,
-    val autoCompact: Boolean = true,
+    /**
+     * Token count at which the chat compacts itself; null is off. A `var` only so [init] can
+     * migrate the legacy Boolean below — treat it as read-only and change it through `copy`.
+     */
+    var autoCompactThreshold: Int? = DEFAULT_AUTO_COMPACT_THRESHOLD,
+    /** The pre-threshold on/off switch; read once by [init], then cleared so it is never kept. */
+    @SerialName("autoCompact") private var legacyAutoCompact: Boolean? = null,
 ) {
+    init {
+        legacyAutoCompact?.let { autoCompactThreshold = if (it) DEFAULT_AUTO_COMPACT_THRESHOLD else null }
+        legacyAutoCompact = null
+    }
+
     fun contextWindow(selection: ModelSelection): Int? = contextWindows[contextWindowKey(selection)]
 
     fun withContextWindow(selection: ModelSelection, tokens: Int?): ChatSettings {
@@ -29,6 +41,7 @@ data class ChatSettings(
 
     companion object {
         const val DEFAULT_COMPACT_SUGGEST = 100_000
+        const val DEFAULT_AUTO_COMPACT_THRESHOLD = 128_000
     }
 
     private fun contextWindowKey(selection: ModelSelection) = "${selection.providerId}:${selection.modelId}"

@@ -23,6 +23,7 @@ import com.composables.icons.materialsymbols.rounded.Pie_chart
 import com.composables.icons.materialsymbols.rounded.Web_asset
 import com.composables.icons.materialsymbols.rounded.Compress
 import id.ai.aria.R
+import id.ai.aria.conversation.ContextCompaction
 import id.ai.aria.feature.chat.TokenText
 import id.ai.aria.data.settings.AttachMenuStyle
 import id.ai.aria.data.settings.ChangesStyle
@@ -47,6 +48,7 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val decorations = HeaderDecoration.entries.map { DropdownOption(it, stringResource(it.label)) }
     val compactOffs = stringResource(R.string.chat_compact_suggest_off)
     val compactLimits = listOf(0, 50_000, 100_000, 200_000, 400_000).map { DropdownOption(it, if (it == 0) compactOffs else TokenText.short(it)) }
+    val autoCompactLimits = ContextCompaction.AUTO_COMPACT_OPTIONS.map { DropdownOption(it, if (it == null) compactOffs else TokenText.short(it)) }
 
     SettingsScaffold(stringResource(R.string.settings_chat), onBack) { padding ->
         val current = settings ?: return@SettingsScaffold
@@ -129,12 +131,12 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                     )
                 }
                 card { shape ->
-                    SwitchCard(
+                    MenuCard(
                         icon = MaterialSymbols.Rounded.Compress,
                         title = stringResource(R.string.chat_settings_auto_compact),
-                        summary = stringResource(R.string.chat_settings_auto_compact_summary),
-                        checked = current.chat.autoCompact,
-                        onCheckedChange = { value -> viewModel.updateChat { it.copy(autoCompact = value) } },
+                        options = autoCompactLimits,
+                        selected = current.chat.autoCompactThreshold,
+                        onSelect = { limit -> viewModel.updateChat { it.copy(autoCompactThreshold = limit) } },
                         shape = shape,
                     )
                 }

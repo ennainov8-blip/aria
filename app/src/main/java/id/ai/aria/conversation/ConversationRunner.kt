@@ -241,20 +241,22 @@ class ConversationRunner(
 
     /**
      * Automatic compaction before a reply: when the chat's last reported context use reaches
-     * [ContextCompaction.AUTO_COMPACT_AT] of its limit and the user left "Auto compact" on.
+     * the effective auto-compact threshold (the Coding profile's in a Coding chat, otherwise
+     * the global setting) or [ContextCompaction.AUTO_COMPACT_AT] of its limit, whichever first.
      * Best effort — a failed summary leaves the reply to run on the uncompacted history.
      */
-    private suspend fun maybeAutoCompact(chatId: String) {
+    private suspend fun maybeAutoCompact(chatId: String, run: ModeRun) {
         if (incognito) return
         val current = settings.current()
-        if (!current.chat.autoCompact) return
+        val threshold = if (run.mode == ChatMode.CODING) run.profile.autoCompactThreshold else current.chat.autoCompactThreshold
+        if (threshold == null) return
         if (chatId in _compacting.value) return
         val model = resolveModel(chatId, current) ?: return
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val selection = ModelSelection(model.provider.id, model.modelId, model.reasoningEffort)
         val limit = ContextMeter.limitFor(current.chat.contextWindow(selection) ?: info.contextLength)
         val used = ContextMeter.usedBy(chats.history(chatId)) ?: return
-        if (!ContextCompaction.shouldAutoCompact(used, limit)) return
+        if (!ContextCompaction.shouldAutoCompact(used, limit, threshold)) return
         try {
             compactNow(chatId)
         } catch (e: CancellationException) {
@@ -346,7 +348,7 @@ class ConversationRunner(
             while (true) {
                 if (!autoCompactTried) {
                     autoCompactTried = true
-                    maybeAutoCompact(chatId)
+                    maybeAutoCompact(chatId, run)
                 }
                 // MCP tool names only exist once their server is Ready; recompute the mode
                 // adjustment after waiting, or a Daily run leaks MCP into catalog and search
