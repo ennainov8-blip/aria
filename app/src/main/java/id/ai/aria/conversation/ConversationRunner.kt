@@ -218,6 +218,7 @@ class ConversationRunner(
     }
 
     private suspend fun runCompaction(chatId: String) {
+        val self = currentCoroutineContext()[Job]
         try {
             compactNow(chatId)
         } catch (e: CancellationException) {
@@ -225,7 +226,7 @@ class ConversationRunner(
         } catch (e: Exception) {
             _compactFailures.tryEmit(CompactFailure(chatId, sanitizedCompactFailureReason(e)))
         } finally {
-            deliverQueuedLater(chatId, takeQueue(chatId))
+            deliverQueuedLater(chatId, takeQueue(chatId, release = self))
         }
     }
 
@@ -311,6 +312,9 @@ class ConversationRunner(
         history: List<MessageEntity>,
     ): Summary {
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
+        if (info.traits.output == ModelOutput.IMAGE) {
+            throw ProviderException.InvalidConfiguration("Image models cannot summarize chats")
+        }
         val turns = buildTurns(chatId, agent, toolSettings, run, history, continuing = "", family = info.family, toolsAvailable = toolsAvailable(info)) + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
         val options = CompletionOptions(
             reasoningEffort = null,
