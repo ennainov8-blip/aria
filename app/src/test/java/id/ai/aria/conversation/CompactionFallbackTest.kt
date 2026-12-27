@@ -79,6 +79,24 @@ class CompactionFallbackTest {
     }
 
     @Test
+    fun `auxiliary bare auth failure stops without fallback`() = runTest {
+        var mainCalls = 0
+        var deterministicCalls = 0
+        try {
+            withAuxiliaryFallback<String>(
+                auxiliary = { throw ProviderException.Http(401, "HTTP 401: unauthorized") },
+                main = { mainCalls++; "main" },
+                deterministic = { deterministicCalls++; "local" },
+            )
+            fail("expected the auth failure to propagate")
+        } catch (expected: ProviderException.Http) {
+            // A bare 401/403 is general: no main-model or deterministic fallback.
+        }
+        assertEquals(0, mainCalls)
+        assertEquals(0, deterministicCalls)
+    }
+
+    @Test
     fun `auxiliary cancellation stops without fallback`() = runTest {
         var mainCalls = 0
         var deterministicCalls = 0
@@ -137,8 +155,13 @@ class CompactionFallbackTest {
         assertTrue(isAuxiliarySpecific(EmptyModelOutputException()))
         assertTrue(isAuxiliarySpecific(ProviderException.InvalidConfiguration("bad provider address")))
         assertTrue(isAuxiliarySpecific(ProviderException.MalformedResponse("not json")))
-        for (code in listOf(400, 401, 403, 404, 422)) {
+        for (code in listOf(400, 404, 422)) {
             assertTrue("HTTP $code", isAuxiliarySpecific(ProviderException.Http(code, "HTTP $code: rejected")))
+        }
+        // Auth codes alone blame the key/account, not the model choice; they only
+        // count as auxiliary-specific with an explicit model-rejection phrase.
+        for (code in listOf(401, 403)) {
+            assertTrue("HTTP $code model phrase", isAuxiliarySpecific(ProviderException.Http(code, "HTTP $code: model not found")))
         }
         assertTrue(isAuxiliarySpecific(ProviderException.Http(0, "model_not_found: no such model")))
         assertTrue(isAuxiliarySpecific(ProviderException.Http(500, "Unknown model: helper-1")))
@@ -148,11 +171,30 @@ class CompactionFallbackTest {
     fun `classification leaves general failures alone`() {
         assertFalse(isAuxiliarySpecific(ProviderException.Network(IOException("reset"))))
         assertFalse(isAuxiliarySpecific(ProviderException.Network(SocketTimeoutException("timed out"))))
-        for (code in listOf(408, 429, 500, 502, 503)) {
+        for (code in listOf(401, 403, 408, 429, 500, 502, 503)) {
             assertFalse("HTTP $code", isAuxiliarySpecific(ProviderException.Http(code, "HTTP $code: try again later")))
         }
         assertFalse(isAuxiliarySpecific(CancellationException("cancelled")))
         assertFalse(isAuxiliarySpecific(RuntimeException("boom")))
+    }
+
+    @Test
+    fun `manual compact failure reason never carries the provider message`() {
+        val secret = "provider body echoing a credential"
+        assertEquals(
+            "The provider request failed (HTTP 401)",
+            sanitizedCompactFailureReason(ProviderException.Http(401, "HTTP 401: $secret")),
+        )
+        for (error in listOf(
+            ProviderException.Network(IOException(secret)),
+            ProviderException.InvalidConfiguration(secret),
+            ProviderException.MalformedResponse(secret),
+            RuntimeException(secret),
+        )) {
+            val reason = sanitizedCompactFailureReason(error)
+            assertEquals("The summary request failed", reason)
+            assertFalse(reason.contains(secret))
+        }
     }
 
     @Test

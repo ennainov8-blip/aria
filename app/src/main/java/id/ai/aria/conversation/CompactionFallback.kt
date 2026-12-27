@@ -16,8 +16,11 @@ class EmptyModelOutputException(message: String = "The model returned an empty s
  *
  * General failures (network, timeout, rate limit, provider 5xx, cancellation) return
  * false: the caller skips compaction best-effort and keeps the intact history instead
- * of falling back. The error message is only inspected here, never logged or shown by
- * this classification, so provider error text cannot leak credentials through it.
+ * of falling back. A bare HTTP 401/403 is general too — it blames the key or account,
+ * not the model choice — and only counts as specific when the provider message carries
+ * an explicit model-rejection phrase below. The error message is only inspected here,
+ * never logged or shown by this classification, so provider error text cannot leak
+ * credentials through it.
  */
 fun isAuxiliarySpecific(error: Throwable): Boolean = when (error) {
     is CancellationException -> false
@@ -30,8 +33,12 @@ fun isAuxiliarySpecific(error: Throwable): Boolean = when (error) {
     else -> false
 }
 
-/** Rejection codes that blame the chosen model/configuration, not the connection. */
-private val AUXILIARY_SPECIFIC_HTTP_CODES = setOf(400, 401, 403, 404, 422)
+/**
+ * Rejection codes that blame the chosen model/configuration, not the connection.
+ * 401/403 are deliberately absent: auth failures are general unless the provider
+ * message explicitly rejects the model (see [AUXILIARY_SPECIFIC_MESSAGE_PARTS]).
+ */
+private val AUXILIARY_SPECIFIC_HTTP_CODES = setOf(400, 404, 422)
 
 /** Explicit model-rejection phrases some providers return under other (or no) codes. */
 private val AUXILIARY_SPECIFIC_MESSAGE_PARTS = listOf(
@@ -46,6 +53,18 @@ private val AUXILIARY_SPECIFIC_MESSAGE_PARTS = listOf(
     "model not supported",
     "not a valid model",
 )
+
+/**
+ * The reason shown when a manual compaction fails: a generic message plus the HTTP
+ * status code when there is one. The provider error body / [Throwable.message] is
+ * never included, since it can echo request details or credentials.
+ */
+fun sanitizedCompactFailureReason(error: Throwable): String =
+    if (error is ProviderException.Http && error.code in 100..599) {
+        "The provider request failed (HTTP ${error.code})"
+    } else {
+        "The summary request failed"
+    }
 
 /**
  * The exact fallback order: auxiliary model, then — only on an auxiliary-specific

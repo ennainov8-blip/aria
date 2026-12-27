@@ -223,7 +223,7 @@ class ConversationRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _compactFailures.tryEmit(CompactFailure(chatId, e.message ?: e.javaClass.simpleName))
+            _compactFailures.tryEmit(CompactFailure(chatId, sanitizedCompactFailureReason(e)))
         } finally {
             deliverQueuedLater(chatId, takeQueue(chatId))
         }
