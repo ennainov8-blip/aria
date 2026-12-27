@@ -2,7 +2,9 @@ package id.ai.aria.feature.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -37,6 +40,7 @@ import id.ai.aria.data.settings.ContextDisplay
 import id.ai.aria.data.settings.HeaderDecoration
 import id.ai.aria.data.settings.ImageQuality
 import id.ai.aria.ui.components.DropdownOption
+import id.ai.aria.ui.components.FormField
 import id.ai.aria.ui.components.SectionHeader
 import id.ai.aria.ui.components.SettingsScaffold
 import id.ai.aria.ui.components.appViewModel
@@ -55,6 +59,9 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val compactLimits = listOf(0, 50_000, 100_000, 200_000, 400_000).map { DropdownOption(it, if (it == 0) compactOffs else TokenText.short(it)) }
     val autoCompactLimits = ContextCompaction.AUTO_COMPACT_OPTIONS.map { DropdownOption(it, if (it == null) compactOffs else TokenText.short(it)) }
     var pickingAuxiliary by rememberSaveable { mutableStateOf(false) }
+    // Null follows the saved setting; once typed in, the field owns its text so the
+    // settings flow echoing back cannot move the cursor. Empty means unlimited.
+    var budgetText by rememberSaveable { mutableStateOf<String?>(null) }
 
     SettingsScaffold(stringResource(R.string.settings_chat), onBack) { padding ->
         val current = settings ?: return@SettingsScaffold
@@ -165,6 +172,27 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                             title = stringResource(R.string.chat_settings_auxiliary_model_reset),
                             shape = shape,
                             onClick = { viewModel.updateChat { it.copy(auxiliaryModel = null) } },
+                        )
+                    }
+                }
+                card { shape ->
+                    FormCard(
+                        icon = MaterialSymbols.Rounded.Data_usage,
+                        title = stringResource(R.string.chat_settings_run_budget),
+                        summary = stringResource(R.string.chat_settings_run_budget_summary),
+                        shape = shape,
+                    ) {
+                        FormField(
+                            value = budgetText ?: current.chat.runBudgetTokens?.toString().orEmpty(),
+                            onValueChange = { text ->
+                                val digits = text.filter { it.isDigit() }.take(9)
+                                budgetText = digits
+                                viewModel.updateChat { it.copy(runBudgetTokens = digits.toIntOrNull()) }
+                            },
+                            label = stringResource(R.string.chat_settings_run_budget_label),
+                            placeholder = stringResource(R.string.chat_settings_run_budget_unlimited),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

@@ -372,7 +372,11 @@ class ConversationRunner(
         val run = modeRun(chat, agent, current)
         openCodingTools(chatId, run)
         val self = currentCoroutineContext()[Job]
+        val budget = current.chat.runBudgetTokens
         try {
+            // A zero budget stops before the first model call (auto-compact included).
+            if (budget != null && shouldStopForBudget(0, budget)) return saveBudgetClosing(chatId, model, spent = 0, budget)
+            var spent = 0
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
             var autoCompactTried = false
@@ -388,11 +392,15 @@ class ConversationRunner(
                 val toolSettings = runToolSettings(agent, current, run)
                 when (val outcome = streamRound(chatId, model, agent, toolSettings, run, failedRound)) {
                     is RoundOutcome.Failed -> {
+                        spent += runSpentTokens(outcome.draft.usage)
                         val plan = retryPlan(outcome.failure, ++failures) ?: return
+                        // A retry is another model call, so the budget gates it too.
+                        if (budget != null && shouldStopForBudget(spent, budget)) return saveBudgetClosing(chatId, model, spent, budget)
                         failedRound = outcome.row
                         waitBeforeRetry(chatId, outcome, failures, plan)
                     }
                     is RoundOutcome.Finished -> {
+                        spent += runSpentTokens(outcome.draft.usage)
                         failures = 0
                         failedRound = null
                         val answered = outcome.draft.toolCalls.isEmpty()
@@ -400,6 +408,17 @@ class ConversationRunner(
                         // await timeout, during streaming, must still be hidden in Daily.
                         val endsTurn = !answered && runTools(chatId, outcome.draft, { runToolSettings(agent, current, run) }, run)
                         val finishing = answered || endsTurn
+                        // Budget spent: no further model call in this run. Mid tool-chain the
+                        // completed tool results are already saved above, so a closing message
+                        // ends the run cleanly; a finished answer needs none. Queued messages
+                        // stay queued and start a fresh run (fresh budget) from the finally.
+                        if (budget != null && shouldStopForBudget(spent, budget) &&
+                            (!finishing || !_queues.value[chatId].isNullOrEmpty())
+                        ) {
+                            if (!finishing) saveBudgetClosing(chatId, model, spent, budget)
+                            else if (answered) labelLater(chatId, model, current)
+                            return
+                        }
                         val queued = takeQueue(chatId, release = self.takeIf { finishing })
                         if (queued.isNotEmpty()) {
                             appendQueued(chatId, queued)
@@ -629,6 +648,19 @@ class ConversationRunner(
         )
         chats.save(saved)
         return saved
+    }
+
+    /** The run's closing message when its token budget is spent; a normal reply, not an error. */
+    private suspend fun saveBudgetClosing(chatId: String, model: ResolvedModel, spent: Int, budget: Int) {
+        val row = chats.startAssistantMessage(chatId, model.modelId)
+        chats.save(
+            row.copy(
+                content = "Stopped here: this run reached its token budget ($spent of $budget tokens used). " +
+                    "Send another message to continue.",
+                status = MessageStatus.COMPLETE,
+                finishedAt = clock(),
+            ),
+        )
     }
 
     private suspend fun errorMessage(chatId: String, text: String): MessageEntity =

@@ -27,6 +27,8 @@ data class ChatSettings(
      * the chat's own model for both, exactly as before this setting existed.
      */
     val auxiliaryModel: ModelSelection? = null,
+    /** Token budget for one reply run; null is unlimited, the default. */
+    val runBudgetTokens: Int? = null,
     /**
      * Token count at which the chat compacts itself; null is off. A `var` only so [init] can
      * migrate the legacy Boolean below (a constructor property cannot declare a private setter) —

@@ -1257,6 +1257,10 @@
     <string name="chat_settings_auxiliary_model_chat">Chat model</string>
     <string name="chat_settings_auxiliary_model_reset">Use chat model instead</string>
     <string name="chat_settings_auto_compact_summary">Compacts the chat when it reaches 85% of the context window</string>
+    <string name="chat_settings_run_budget">Run token budget</string>
+    <string name="chat_settings_run_budget_summary">Stops a run before the next model call once it has used this many tokens; empty means unlimited</string>
+    <string name="chat_settings_run_budget_label">Tokens per run</string>
+    <string name="chat_settings_run_budget_unlimited">Unlimited</string>
     <string name="chat_compact_suggest_off">Off</string>
     <string name="lightbox_show_in_chat">Show in chat</string>
     <string name="slash_revert_description">Go back to an earlier message</string>
