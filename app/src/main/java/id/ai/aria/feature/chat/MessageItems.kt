@@ -156,51 +156,87 @@ fun AssistantReply(
     onOpenChanges: (() -> Unit)? = null,
     canSpeak: Boolean = true,
 ) {
+    // A whole (unsplit) reply renders the same segment list a split reply
+    // spreads over LazyColumn rows, as children of one 8.dp-spaced column.
+    val includeChangesBlock = changes != null && onOpenChanges != null && changesStyle == ChangesStyle.BLOCK
+    val segments = remember(reply, includeChangesBlock) {
+        ChatRows.segments(reply, split = false, includeChangesBlock = includeChangesBlock)
+    }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val awaitingAvatar = avatarHandoff?.isActive == true
-        val corner: (@Composable () -> Unit)? = if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.COMPACT) {
-            { ChangesCorner(changes, onOpenChanges) }
-        } else {
-            null
-        }
-        val opensWithWork = reply.parts.firstOrNull() is ReplyPart.Work
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            AgentAvatar(
-                isWorking = reply.isActive && !awaitingAvatar,
-                size = AvatarSize,
-                modifier = (avatarHandoff?.targetModifier() ?: Modifier).alpha(if (awaitingAvatar) 0f else 1f),
-            )
-            if (!opensWithWork) corner?.invoke()
-        }
-        reply.parts.forEachIndexed { index, part ->
+        segments.forEachIndexed { index, segment ->
             key(index) {
-                when (part) {
-                    is ReplyPart.Text -> QuotableSelection { ReplyText(part.content, part.isStreaming, typing, isStopped = part.isStopped) }
-                    is ReplyPart.Work -> {
-                        WorkBlock(part, trailing = corner.takeIf { index == 0 })
-                        part.calls.firstOrNull { it.status == ToolStatus.AWAITING_APPROVAL }?.let { call ->
-                            key(call.id) { ApprovalCard(call, onDecision = { onApproval(call, it) }) }
-                        }
-                    }
-                    is ReplyPart.Media -> MediaGallery(part.attachments)
-                    is ReplyPart.Chart -> ChartCard(part.spec)
-                    is ReplyPart.Diagram -> DiagramCard(part.spec)
-                    is ReplyPart.Error -> ErrorNotice(part.text.asString(), onContinue = onContinue.takeIf { reply.end?.isLatest == true })
-                }
+                ReplySegmentContent(
+                    reply, segment, showUsage, typing, isSpeaking, canSpeak,
+                    onRegenerate, onContinue, onToggleSpeech, onSend, onApproval,
+                    avatarHandoff, changes, changesStyle, onOpenChanges,
+                )
             }
         }
-        if (reply.isWaiting && reply.retry == null) ShimmerText(stringResource(R.string.chat_thinking))
-        reply.retry?.let { RetryBanner(it) }
-        reply.end?.let { end -> ReplyExtras(end, onSend) }
-        if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.BLOCK) ChangesChip(changes, onOpenChanges)
-        ReplyFooter(reply, showUsage, isSpeaking, canSpeak, onRegenerate, onToggleSpeech)
     }
 }
 
+/**
+ * One segment of a reply. In a split reply each segment is its own LazyColumn
+ * row (its own selection container for text); in a whole reply these are the
+ * column children. Either way the rendering is identical.
+ */
 @Composable
-private fun ReplyExtras(end: ReplyEnd, onSend: (String) -> Unit) {
-    if (end.ui.buttons.isNotEmpty()) ReplyButtons(end.ui.buttons, onSend)
-    if (end.isLatest && end.ui.suggestions.isNotEmpty()) SuggestionChips(end.ui.suggestions, onSend)
+fun ReplySegmentContent(
+    reply: ChatItem.Reply,
+    segment: ReplySegment,
+    showUsage: Boolean,
+    typing: TypingStyle,
+    isSpeaking: Boolean,
+    canSpeak: Boolean,
+    onRegenerate: () -> Unit,
+    onContinue: () -> Unit,
+    onToggleSpeech: () -> Unit,
+    onSend: (String) -> Unit,
+    onApproval: (ToolCallUi, ApprovalDecision) -> Unit,
+    avatarHandoff: AvatarHandoff? = null,
+    changes: ReplyChanges? = null,
+    changesStyle: ChangesStyle = ChangesStyle.COMPACT,
+    onOpenChanges: (() -> Unit)? = null,
+) {
+    val corner: (@Composable () -> Unit)? = if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.COMPACT) {
+        { ChangesCorner(changes, onOpenChanges) }
+    } else {
+        null
+    }
+    when (segment) {
+        is ReplySegment.Avatar -> {
+            val awaitingAvatar = avatarHandoff?.isActive == true
+            val opensWithWork = reply.parts.firstOrNull() is ReplyPart.Work
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                AgentAvatar(
+                    isWorking = reply.isActive && !awaitingAvatar,
+                    size = AvatarSize,
+                    modifier = (avatarHandoff?.targetModifier() ?: Modifier).alpha(if (awaitingAvatar) 0f else 1f),
+                )
+                if (!opensWithWork) corner?.invoke()
+            }
+        }
+        is ReplySegment.Text -> QuotableSelection {
+            ReplyText(segment.markdown, segment.isStreaming, typing, isStopped = segment.isStopped)
+        }
+        is ReplySegment.Work -> WorkBlock(segment.part, trailing = corner.takeIf { segment.partIndex == 0 })
+        is ReplySegment.Approval -> ApprovalCard(segment.call, onDecision = { onApproval(segment.call, it) })
+        is ReplySegment.Media -> MediaGallery(segment.part.attachments)
+        is ReplySegment.Chart -> ChartCard(segment.part.spec)
+        is ReplySegment.Diagram -> DiagramCard(segment.part.spec)
+        is ReplySegment.Error -> ErrorNotice(
+            segment.part.text.asString(),
+            onContinue = onContinue.takeIf { reply.end?.isLatest == true },
+        )
+        is ReplySegment.Waiting -> ShimmerText(stringResource(R.string.chat_thinking))
+        is ReplySegment.Retry -> RetryBanner(segment.notice)
+        is ReplySegment.Buttons -> ReplyButtons(segment.end.ui.buttons, onSend)
+        is ReplySegment.Suggestions -> SuggestionChips(segment.end.ui.suggestions, onSend)
+        is ReplySegment.ChangesBlock -> if (changes != null && onOpenChanges != null) {
+            ChangesChip(changes, onOpenChanges)
+        }
+        is ReplySegment.Footer -> ReplyFooter(reply, showUsage, isSpeaking, canSpeak, onRegenerate, onToggleSpeech)
+    }
 }
 
 @Composable

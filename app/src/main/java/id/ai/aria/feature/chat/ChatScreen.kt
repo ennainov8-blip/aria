@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -498,9 +499,21 @@ fun MessageList(
     var flashing by remember { mutableStateOf<String?>(null) }
     var versionJump by remember { mutableStateOf<VersionJump?>(null) }
     val flashColor = MaterialTheme.colorScheme.primaryContainer
+    // Long finished replies flatten into per-segment rows; everything else is
+    // one row. Spacing rides on each row (gapAboveDp) instead of the list
+    // arrangement, reproducing 20.dp between messages and 8.dp inside a reply.
+    val segmentCache = remember { ReplySegmentCache() }
+    val hasOnOpenChanges = onOpenChanges != null
+    val rows = remember(messages, changes, changesStyle, hasOnOpenChanges) {
+        val changesBlockIds = if (changesStyle == ChangesStyle.BLOCK && hasOnOpenChanges) changes.keys else emptySet()
+        ChatRows.flatten(messages, changesBlockIds, segmentCache)
+    }
+    val rowsReversed = remember(rows) { rows.asReversed() }
+    val latestRowsReversed by rememberUpdatedState(rowsReversed)
+    val newestRowKey = rowsReversed.firstOrNull()?.takeIf { it.messageId == newestId }?.key
     LaunchedEffect(messages, versionJump) {
         val jump = versionJump ?: return@LaunchedEffect
-        val index = messages.asReversed().indexOfFirst { it.id == jump.targetId }
+        val index = ChatRows.revealIndex(latestRowsReversed, jump.targetId)
         if (index >= 0) {
             listState.scrollToItem(index, -jump.offset)
             versionJump = null
@@ -514,7 +527,7 @@ fun MessageList(
         following.cancel()
     }
     suspend fun reveal(target: String) {
-        val index = messages.asReversed().indexOfFirst { it.id == target }
+        val index = ChatRows.revealIndex(latestRowsReversed, target)
         if (index < 0) return
         listState.animateScrollToItem(index)
         flashing = target
@@ -548,16 +561,18 @@ fun MessageList(
             reverseLayout = true,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp + topPadding, bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.Bottom),
+            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.Bottom),
         ) {
-            items(messages.asReversed(), key = { it.id }) { item ->
-                val keepingPlace = remember(anchor, item.id) { anchor.keepingPlace(item.id) }
+            items(rowsReversed, key = { it.key }) { row ->
+                val keepingPlace = remember(anchor, row.key) { anchor.keepingPlace(row.key) }
                 val placed = Modifier
                     .animateItem(fadeOutSpec = null, placementSpec = null)
                     .then(anchor.shifted)
-                    .then(if (item.id == newestId) keepingPlace else Modifier)
+                    .then(if (row.key == newestRowKey) keepingPlace else Modifier)
+                    .fillMaxWidth()
+                    .padding(top = row.gapAboveDp.dp)
                     .then(
-                        if (item.id == flashing) {
+                        if (row.messageId == flashing) {
                             Modifier.drawBehind {
                                 drawRoundRect(flashColor.copy(alpha = flash.value), cornerRadius = CornerRadius(FOCUS_CORNER.toPx()))
                             }
@@ -565,37 +580,57 @@ fun MessageList(
                             Modifier
                         },
                     )
-                when (item) {
-                    is ChatItem.User -> UserMessage(
-                        item,
-                        placed.sentEntrance(sendEntrance, item.id == newestUserId, item.id),
-                        onEdit = onEdit,
-                        onSelectVersion = onSelectVersion?.let { select ->
-                            { target ->
-                                versionJump = listState.versionJump(from = item.id, target = target)
-                                select(target)
-                            }
-                        },
-                    )
-                    is ChatItem.Compaction -> CompactionDivider(item, placed)
-                    is ChatItem.LoadEarlier -> LoadEarlierRow(onClick = { onLoadEarlier?.invoke() }, modifier = placed)
-                    is ChatItem.Reply -> AssistantReply(
-                        item,
-                        showUsage = showUsage,
-                        typing = typing,
-                        isSpeaking = item.id == speakingId,
-                        canSpeak = canSpeak,
-                        onRegenerate = { onRegenerate(item) },
-                        onContinue = onContinue,
-                        onToggleSpeech = { onToggleSpeech(item) },
-                        onSend = onSend,
-                        onApproval = onApproval,
-                        modifier = placed,
-                        avatarHandoff = avatarHandoff.takeIf { item.id == handoffTargetId },
-                        changes = changes[item.id],
-                        changesStyle = changesStyle,
-                        onOpenChanges = onOpenChanges?.let { open -> { open(item.id) } },
-                    )
+                Box(placed) {
+                    when (row) {
+                        is ChatRow.User -> UserMessage(
+                            row.item,
+                            Modifier.sentEntrance(sendEntrance, row.item.id == newestUserId, row.item.id),
+                            onEdit = onEdit,
+                            onSelectVersion = onSelectVersion?.let { select ->
+                                { target ->
+                                    versionJump = listState.versionJump(from = row.item.id, target = target)
+                                    select(target)
+                                }
+                            },
+                        )
+                        is ChatRow.Compaction -> CompactionDivider(row.item)
+                        is ChatRow.LoadEarlier -> LoadEarlierRow(onClick = { onLoadEarlier?.invoke() })
+                        is ChatRow.WholeReply -> AssistantReply(
+                            row.reply,
+                            showUsage = showUsage,
+                            typing = typing,
+                            isSpeaking = row.reply.id == speakingId,
+                            canSpeak = canSpeak,
+                            onRegenerate = { onRegenerate(row.reply) },
+                            onContinue = onContinue,
+                            onToggleSpeech = { onToggleSpeech(row.reply) },
+                            onSend = onSend,
+                            onApproval = onApproval,
+                            avatarHandoff = avatarHandoff.takeIf { row.reply.id == handoffTargetId },
+                            changes = changes[row.reply.id],
+                            changesStyle = changesStyle,
+                            onOpenChanges = onOpenChanges?.let { open -> { open(row.reply.id) } },
+                        )
+                        is ChatRow.Segment -> ReplySegmentContent(
+                            row.reply,
+                            row.segment,
+                            showUsage = showUsage,
+                            typing = typing,
+                            isSpeaking = row.reply.id == speakingId,
+                            canSpeak = canSpeak,
+                            onRegenerate = { onRegenerate(row.reply) },
+                            onContinue = onContinue,
+                            onToggleSpeech = { onToggleSpeech(row.reply) },
+                            onSend = onSend,
+                            onApproval = onApproval,
+                            avatarHandoff = avatarHandoff.takeIf {
+                                row.reply.id == handoffTargetId && row.segment is ReplySegment.Avatar
+                            },
+                            changes = changes[row.reply.id],
+                            changesStyle = changesStyle,
+                            onOpenChanges = onOpenChanges?.let { open -> { open(row.reply.id) } },
+                        )
+                    }
                 }
             }
         }
