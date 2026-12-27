@@ -32,10 +32,12 @@ fun ReplyText(
     modifier: Modifier = Modifier,
     isStopped: Boolean = false,
     parseImmediately: Boolean = false,
+    probe: ScrollProbe? = null,
+    probeSlotId: Int = -1,
 ) {
     val startedLive = remember { isStreaming }
     if (!style.isAnimated || !startedLive) {
-        MarkdownContent(text, modifier, parseImmediately = parseImmediately)
+        MarkdownContent(text, modifier, parseImmediately = parseImmediately, probe = probe, probeSlotId = probeSlotId)
         return
     }
     val tail = style.fadeTailChars
