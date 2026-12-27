@@ -17,14 +17,26 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.channels.Channel
 
+/**
+ * High-water mark of the newest row's height. Only growth past the tallest
+ * measure so far is reported: when the row leaves and re-enters composition
+ * it first measures at a transient smaller height and then grows back, and
+ * compensating either leg of that dip would throw the list to the bottom.
+ * Streaming growth is monotonic past the maximum, so it is still reported.
+ */
 internal class HeightWatch {
     private var id: String? = null
-    private var height = 0
+    private var maxHeight = 0
 
     fun change(id: String, height: Int): Int {
-        val change = if (id == this.id) height - this.height else 0
-        this.id = id
-        this.height = height
+        if (id != this.id) {
+            this.id = id
+            maxHeight = height
+            return 0
+        }
+        if (height <= maxHeight) return 0
+        val change = height - maxHeight
+        maxHeight = height
         return change
     }
 }
