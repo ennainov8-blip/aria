@@ -262,7 +262,8 @@ class ConversationRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.i(STREAM_LOG_TAG, "auto compact failed for $chatId: ${e.message ?: e.javaClass.simpleName}")
+            // Class name only: provider error text can echo request details.
+            Log.i(STREAM_LOG_TAG, "auto compact failed for $chatId: ${e.javaClass.simpleName}")
         }
     }
 
@@ -277,9 +278,39 @@ class ConversationRunner(
         // see them, or a Daily run would leak MCP tools into the catalog and search.
         tools.awaitReady()
         val toolSettings = runToolSettings(agent, current, run)
-        val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        val history = Compaction.effective(chats.history(chatId))
+        val fullHistory = chats.history(chatId)
+        val history = Compaction.effective(fullHistory)
         check(history.any { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }) { "Nothing to compact yet" }
+        // With a helper model set, compaction tries it first and only falls back on
+        // helper-specific failures; without one the chat model runs alone as before.
+        val auxiliary = current.chat.auxiliaryModel?.let { selection ->
+            suspend {
+                val provider = current.provider(selection.providerId)
+                    ?: throw ProviderException.InvalidConfiguration("The auxiliary model's provider no longer exists")
+                summaryWith(ResolvedModel(provider, selection.modelId, selection.reasoningEffort), chatId, agent, toolSettings, run, history)
+            }
+        }
+        val summary = withAuxiliaryFallback(
+            auxiliary = auxiliary,
+            main = { summaryWith(model, chatId, agent, toolSettings, run, history) },
+            deterministic = {
+                val text = deterministicSummary(chat?.title, fullHistory)
+                Summary(text, LOCAL_SUMMARY_MODEL, TokenUsage(0, text.length / CHARS_PER_TOKEN))
+            },
+        )
+        chats.appendCompaction(chatId, summary.modelId, summary.text, summary.usage)
+    }
+
+    /** One summarization attempt with [model], shaped by that model's own family and traits. */
+    private suspend fun summaryWith(
+        model: ResolvedModel,
+        chatId: String,
+        agent: AgentProfile,
+        toolSettings: ToolSettings,
+        run: ModeRun,
+        history: List<MessageEntity>,
+    ): Summary {
+        val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val turns = buildTurns(chatId, agent, toolSettings, run, history, continuing = "", family = info.family, toolsAvailable = toolsAvailable(info)) + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
         val options = CompletionOptions(
             reasoningEffort = null,
@@ -298,8 +329,8 @@ class ConversationRunner(
             }
         }
         val text = summary.toString().trim()
-        check(text.isNotEmpty()) { "The model returned an empty summary" }
-        chats.appendCompaction(chatId, model.modelId, text, usage ?: estimatedUsage(turns, text))
+        if (text.isEmpty()) throw EmptyModelOutputException()
+        return Summary(text, model.modelId, usage ?: estimatedUsage(turns, text))
     }
 
     private fun estimatedUsage(turns: List<ChatTurn>, summary: String) =
@@ -396,8 +427,14 @@ class ConversationRunner(
     }
 
     private fun labelLater(chatId: String, model: ResolvedModel, current: AppSettings) {
-        if (!incognito && current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model) }
+        if (!incognito && current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model, auxiliaryModel(current)) }
     }
+
+    /** The configured helper model, or null when unset or its provider is gone (titles then use the chat model). */
+    private fun auxiliaryModel(current: AppSettings): ResolvedModel? =
+        current.chat.auxiliaryModel?.let { selection ->
+            current.provider(selection.providerId)?.let { ResolvedModel(it, selection.modelId, selection.reasoningEffort) }
+        }
 
     private suspend fun streamRound(
         chatId: String,
@@ -607,6 +644,7 @@ class ConversationRunner(
     private companion object {
         const val TITLE_MAX_CHARS = 48
         const val CHARS_PER_TOKEN = 4
+        const val LOCAL_SUMMARY_MODEL = "local"
         const val NO_MODEL_SELECTED = "No model selected. Add a provider in settings."
         const val LOCKED_REFUSAL = "The phone is locked and the user did not confirm it, so this tool did not run. Do not retry it; tell the user to unlock the phone or confirm when asked, then try again."
         val WHITESPACE = Regex("""\s+""")
@@ -655,5 +693,8 @@ private sealed interface RoundOutcome {
 data class PromptPreview(val turns: List<ChatTurn>, val tools: List<ToolSpec>)
 
 data class ResolvedModel(val provider: ProviderProfile, val modelId: String, val reasoningEffort: ReasoningEffort?)
+
+/** One compaction summary and the model (or "local") that produced it. */
+private data class Summary(val text: String, val modelId: String, val usage: TokenUsage)
 
 class NoModelConfiguredException : IllegalStateException("Add a provider and choose a model in settings first")

@@ -23,6 +23,11 @@ data class ChatSettings(
     val contextWindows: Map<String, Int> = emptyMap(),
     val compactSuggestAt: Int = DEFAULT_COMPACT_SUGGEST,
     /**
+     * Cheap helper model for compaction summaries and chat titles; null keeps using
+     * the chat's own model for both, exactly as before this setting existed.
+     */
+    val auxiliaryModel: ModelSelection? = null,
+    /**
      * Token count at which the chat compacts itself; null is off. A `var` only so [init] can
      * migrate the legacy Boolean below (a constructor property cannot declare a private setter) —
      * treat it as read-only and change it through `copy`.

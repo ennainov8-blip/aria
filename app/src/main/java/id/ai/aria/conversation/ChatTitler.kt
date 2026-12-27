@@ -17,6 +17,7 @@ import id.ai.aria.llm.CompletionEvent
 import id.ai.aria.llm.CompletionOptions
 import id.ai.aria.llm.ProviderException
 import id.ai.aria.llm.models.ModelOutput
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.fold
 import kotlinx.serialization.Serializable
@@ -28,14 +29,40 @@ class ChatTitler(
     private val completions: ChatCompletionClient,
     private val catalog: ModelCatalog,
 ) {
-    suspend fun labelIfNeeded(chatId: String, model: ResolvedModel) {
+    /**
+     * Labels with the helper model when one is set, falling back to the chat model
+     * once on a helper-specific failure; a general failure (network, timeout,
+     * cancellation) skips labeling and keeps the first-message title. Without a
+     * helper the chat model runs alone, as before.
+     */
+    suspend fun labelIfNeeded(chatId: String, model: ResolvedModel, auxiliary: ResolvedModel? = null) {
         val chat = chats.chat(chatId) ?: return
         if (chat.titleSource != TitleSource.FIRST_MESSAGE) return
         val history = chats.history(chatId)
         val question = history.firstOrNull { it.role == MessageRole.USER }?.content?.let(QuoteMarks::plain)?.takeIf { it.isNotBlank() } ?: return
         val answer = history.firstOrNull { it.role == MessageRole.ASSISTANT && it.status == MessageStatus.COMPLETE && it.content.isNotBlank() }?.content ?: return
+        val label = try {
+            withAuxiliaryFallback(
+                auxiliary = auxiliary?.let { helper -> suspend { labelWith(helper, question, answer) } },
+                main = { labelWith(model, question, answer) },
+                deterministic = { null },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Class name only: provider error text can echo request details.
+            Log.w(TAG, "Labeling failed: ${e.javaClass.simpleName}")
+            return
+        } ?: return
+        chats.applyGeneratedLabel(chatId, label.first, label.second)
+    }
+
+    /** One labeling attempt; unusable output counts as empty so the fallback can engage. */
+    private suspend fun labelWith(model: ResolvedModel, question: String, answer: String): Pair<String, ChatLook> {
         val traits = catalog.infoLoaded(model.provider.id, model.modelId).traits
-        if (traits.output == ModelOutput.IMAGE) return
+        if (traits.output == ModelOutput.IMAGE) {
+            throw ProviderException.InvalidConfiguration("Image models cannot label chats")
+        }
         val options = CompletionOptions(
             reasoningEffort = traits.reasoningEfforts.minOrNull().takeIf { traits.reasoning },
             reasoningControl = traits.reasoningControl,
@@ -44,17 +71,11 @@ class ChatTitler(
             ChatTurn(ChatTurn.Role.SYSTEM, INSTRUCTIONS),
             ChatTurn(ChatTurn.Role.USER, "User: ${question.take(EXCERPT_CHARS)}\n\nAssistant: ${answer.take(EXCERPT_CHARS)}"),
         )
-        val reply = try {
-            completions.stream(model.provider, model.modelId, turns, options = options)
-                .filterIsInstance<CompletionEvent.ContentDelta>()
-                .fold(StringBuilder()) { text, delta -> text.append(delta.text) }
-                .toString()
-        } catch (e: ProviderException) {
-            Log.w(TAG, "Labeling failed", e)
-            return
-        }
-        val label = ChatLabels.parse(reply) ?: return
-        chats.applyGeneratedLabel(chatId, label.first, label.second)
+        val reply = completions.stream(model.provider, model.modelId, turns, options = options)
+            .filterIsInstance<CompletionEvent.ContentDelta>()
+            .fold(StringBuilder()) { text, delta -> text.append(delta.text) }
+            .toString()
+        return ChatLabels.parse(reply) ?: throw EmptyModelOutputException("The model returned no usable label")
     }
 
     private companion object {

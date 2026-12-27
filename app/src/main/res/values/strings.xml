@@ -1252,6 +1252,10 @@
     <string name="slash_compact_description">Summarize the chat to free up context</string>
     <string name="chat_settings_compact_suggest">Suggest compacting at</string>
     <string name="chat_settings_auto_compact">Auto compact</string>
+    <string name="chat_settings_auxiliary_model">Helper model</string>
+    <string name="chat_settings_auxiliary_model_summary">For compaction and chat titles; pick a cheap one</string>
+    <string name="chat_settings_auxiliary_model_chat">Chat model</string>
+    <string name="chat_settings_auxiliary_model_reset">Use chat model instead</string>
     <string name="chat_settings_auto_compact_summary">Compacts the chat when it reaches 85% of the context window</string>
     <string name="chat_compact_suggest_off">Off</string>
     <string name="lightbox_show_in_chat">Show in chat</string>

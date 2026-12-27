@@ -77,10 +77,13 @@ fun ModelPickerSheet(
     /** This chat's explicit mode (null = Default); the mode row only shows when [onSelectMode] is set. */
     mode: ChatMode? = null,
     onSelectMode: ((ChatMode?) -> Unit)? = null,
+    /** False for pickers where an agent makes no sense (e.g. the helper model): models only. */
+    allowAgents: Boolean = true,
 ) {
     val viewModel = appViewModel(key = "model-picker") { ModelPickerViewModel(model?.providerId, it.settings, it.modelCatalog) }
     val agents by viewModel.agents.collectAsStateWithLifecycle()
     val showsAgents by viewModel.showsAgents.collectAsStateWithLifecycle()
+    val agentsVisible = allowAgents && showsAgents
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var tab by rememberSaveable { mutableStateOf(PickerTab.MODEL) }
     val modelListState = rememberLazyListState()
@@ -98,8 +101,8 @@ fun ModelPickerSheet(
                     )
                 }
             }
-            if (showsAgents) PickerTabs(tab, onSelect = { tab = it })
-            when (if (showsAgents) tab else PickerTab.MODEL) {
+            if (agentsVisible) PickerTabs(tab, onSelect = { tab = it })
+            when (if (agentsVisible) tab else PickerTab.MODEL) {
                 PickerTab.MODEL -> ModelTab(viewModel, model, onSelectModel, onDismiss, modelListState)
                 PickerTab.AGENTS -> AgentList(agents, selectedId = agentId, onPick = { onSelectAgent(it.id) }, modifier = Modifier.weight(1f).bottomEdgeFade(color = MaterialTheme.colorScheme.surfaceContainerLow, underNavigationBar = false))
             }

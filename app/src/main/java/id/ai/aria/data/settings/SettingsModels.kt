@@ -23,6 +23,7 @@ data class NetworkSettings(
     val dohUrl: String = "",
 )
 
+@Serializable
 data class ModelSelection(val providerId: String, val modelId: String, val reasoningEffort: ReasoningEffort? = null)
 
 @Serializable
