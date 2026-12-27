@@ -55,5 +55,25 @@ class ContextCompactionTest {
         assertEquals(128_000, json.decodeFromString(ChatSettings.serializer(), """{}""").autoCompactThreshold)
         assertNull(json.decodeFromString(ChatSettings.serializer(), """{"autoCompactThreshold":null}""").autoCompactThreshold)
         assertEquals(64_000, json.decodeFromString(ChatSettings.serializer(), """{"autoCompactThreshold":64000}""").autoCompactThreshold)
+        assertEquals(64_000, json.decodeFromString(ChatSettings.serializer(), """{"autoCompact":null,"autoCompactThreshold":64000}""").autoCompactThreshold)
+        assertNull(json.decodeFromString(ChatSettings.serializer(), """{"autoCompact":null,"autoCompactThreshold":null}""").autoCompactThreshold)
+    }
+
+    @Test
+    fun `encoding with defaults never writes the legacy autoCompact key`() {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        for (settings in listOf(
+            ChatSettings(),
+            ChatSettings(autoCompactThreshold = 64_000),
+            ChatSettings(autoCompactThreshold = null),
+            json.decodeFromString(ChatSettings.serializer(), """{"autoCompact":false}"""),
+        )) {
+            val encoded = json.encodeToString(ChatSettings.serializer(), settings)
+            assertFalse(encoded, encoded.contains("\"autoCompact\":"))
+            assertEquals(
+                settings.autoCompactThreshold,
+                json.decodeFromString(ChatSettings.serializer(), encoded).autoCompactThreshold,
+            )
+        }
     }
 }

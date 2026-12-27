@@ -1,8 +1,11 @@
 package id.ai.aria.data.settings
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ChatSettings(
     val showTokenUsage: Boolean = false,
@@ -21,10 +24,16 @@ data class ChatSettings(
     val compactSuggestAt: Int = DEFAULT_COMPACT_SUGGEST,
     /**
      * Token count at which the chat compacts itself; null is off. A `var` only so [init] can
-     * migrate the legacy Boolean below — treat it as read-only and change it through `copy`.
+     * migrate the legacy Boolean below (a constructor property cannot declare a private setter) —
+     * treat it as read-only and change it through `copy`.
      */
     var autoCompactThreshold: Int? = DEFAULT_AUTO_COMPACT_THRESHOLD,
-    /** The pre-threshold on/off switch; read once by [init], then cleared so it is never kept. */
+    /**
+     * The pre-threshold on/off switch; read once by [init], then cleared so it is never kept.
+     * [EncodeDefault.Mode.NEVER] keeps the cleared null out of the encoded JSON even with
+     * `encodeDefaults = true`, so older builds never see a null for their non-null Boolean.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("autoCompact") private var legacyAutoCompact: Boolean? = null,
 ) {
     init {
