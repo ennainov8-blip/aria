@@ -42,11 +42,7 @@ internal class HeightWatch {
 }
 
 @Stable
-class ScrollAnchor internal constructor(
-    private val listState: LazyListState,
-    private val bottomTolerance: Int,
-    private val probe: ScrollProbe? = null,
-) {
+class ScrollAnchor internal constructor(private val listState: LazyListState, private val bottomTolerance: Int) {
     private val newest = HeightWatch()
     private var pending = 0
     private var shift by mutableIntStateOf(0)
@@ -69,29 +65,22 @@ class ScrollAnchor internal constructor(
             val moved = pending
             pending = 0
             shift = 0
-            probe?.anchorDispatch(moved, moved)
             listState.dispatchRawDelta(moved.toFloat())
         }
     }
 
     private fun holdPlace(change: Int) {
-        if (change == 0) return
-        val atBottom = Snapshot.withoutReadObservation { isAtBottom }
-        if (atBottom) {
-            probe?.anchorHold(change, pending, shift, atBottom = true)
-            return
-        }
+        if (change == 0 || Snapshot.withoutReadObservation { isAtBottom }) return
         pending += change
         shift = pending
-        probe?.anchorHold(change, pending, shift, atBottom = false)
         grown.trySend(Unit)
     }
 }
 
 @Composable
-fun rememberScrollAnchor(listState: LazyListState, probe: ScrollProbe? = null): ScrollAnchor {
+fun rememberScrollAnchor(listState: LazyListState): ScrollAnchor {
     val tolerance = with(LocalDensity.current) { BOTTOM_TOLERANCE.roundToPx() }
-    val anchor = remember(listState, tolerance, probe) { ScrollAnchor(listState, tolerance, probe) }
+    val anchor = remember(listState, tolerance) { ScrollAnchor(listState, tolerance) }
     LaunchedEffect(anchor) { anchor.settle() }
     return anchor
 }

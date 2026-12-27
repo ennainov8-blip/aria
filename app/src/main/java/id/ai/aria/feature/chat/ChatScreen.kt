@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +53,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,7 +63,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -96,7 +92,6 @@ import id.ai.aria.data.files.LibraryLocation
 import id.ai.aria.ui.text.QuoteMarks
 import id.ai.aria.ui.components.AgentAvatar
 import id.ai.aria.ui.components.appViewModel
-import id.ai.aria.ui.components.copyText
 import id.ai.aria.ui.navigation.SlideBackHandler
 import id.ai.aria.ui.text.UiText
 import id.ai.aria.ui.text.asString
@@ -497,11 +492,7 @@ fun MessageList(
     val newestId = messages.lastOrNull()?.id
     val newestUserId = messages.lastOrNull { it is ChatItem.User }?.id
     val listState = rememberLazyListState()
-    val scrollProbe = remember { ScrollProbe(initialImmediate = true) }
-    var probeImmediate by remember { mutableStateOf(true) }
-    var probeSession by remember { mutableIntStateOf(1) }
-    var probeCopied by remember { mutableStateOf(false) }
-    val anchor = rememberScrollAnchor(listState, scrollProbe)
+    val anchor = rememberScrollAnchor(listState)
     val atBottom by remember(anchor) { derivedStateOf { anchor.isAtBottom } }
     val scope = rememberCoroutineScope()
     val flash = remember { Animatable(0f) }
@@ -520,32 +511,6 @@ fun MessageList(
     val rowsReversed = remember(rows) { rows.asReversed() }
     val latestRowsReversed by rememberUpdatedState(rowsReversed)
     val newestRowKey = rowsReversed.firstOrNull()?.takeIf { it.messageId == newestId }?.key
-    LaunchedEffect(rows.size, newestRowKey) {
-        scrollProbe.rowsChanged(rows.size, newestRowKey?.let(ScrollProbe::hash) ?: 0L)
-    }
-    LaunchedEffect(listState, scrollProbe) {
-        var wasScrolling = false
-        snapshotFlow { listState.layoutInfo to listState.isScrollInProgress }.collect { (info, scrolling) ->
-            val first = info.visibleItemsInfo.firstOrNull()
-            val last = info.visibleItemsInfo.lastOrNull()
-            if (scrolling || wasScrolling) {
-                scrollProbe.frame(
-                    tNanos = ScrollProbe.nowNanos(),
-                    firstVisibleIndex = first?.index ?: -1,
-                    firstVisibleOffset = first?.offset ?: 0,
-                    totalItems = info.totalItemsCount,
-                    isScrollInProgress = scrolling,
-                    visibleCount = info.visibleItemsInfo.size,
-                    lastVisibleIndex = last?.index ?: -1,
-                    firstVisibleSize = first?.size ?: 0,
-                    lastVisibleSize = last?.size ?: 0,
-                    firstVisibleKeyHash = first?.key?.toString()?.let(ScrollProbe::hash) ?: 0L,
-                    lastVisibleKeyHash = last?.key?.toString()?.let(ScrollProbe::hash) ?: 0L,
-                )
-            }
-            wasScrolling = scrolling
-        }
-    }
     LaunchedEffect(messages, versionJump) {
         val jump = versionJump ?: return@LaunchedEffect
         val index = ChatRows.revealIndex(latestRowsReversed, jump.targetId)
@@ -600,28 +565,11 @@ fun MessageList(
         ) {
             items(rowsReversed, key = { it.key }) { row ->
                 val keepingPlace = remember(anchor, row.key) { anchor.keepingPlace(row.key) }
-                val probeSlotId = remember { scrollProbe.nextSlotId() }
-                val probeKeyHash = remember(row.key) { ScrollProbe.hash(row.key) }
-                DisposableEffect(row.key, probeSlotId) {
-                    scrollProbe.rowEnter(probeSlotId, row.probeType(), row.probeSegmentIndex(), probeKeyHash)
-                    onDispose {
-                        scrollProbe.rowExit(probeSlotId, row.probeType(), row.probeSegmentIndex(), probeKeyHash)
-                    }
-                }
                 val placed = Modifier
                     .animateItem(fadeOutSpec = null, placementSpec = null)
                     .then(anchor.shifted)
                     .then(if (row.key == newestRowKey) keepingPlace else Modifier)
                     .fillMaxWidth()
-                    .onSizeChanged { size ->
-                        scrollProbe.rowHeight(
-                            probeSlotId,
-                            row.probeType(),
-                            row.probeSegmentIndex(),
-                            size.height,
-                            probeKeyHash,
-                        )
-                    }
                     .padding(top = row.gapAboveDp.dp)
                     .then(
                         if (row.messageId == flashing) {
@@ -663,65 +611,30 @@ fun MessageList(
                             changesStyle = changesStyle,
                             onOpenChanges = onOpenChanges?.let { open -> { open(row.reply.id) } },
                         )
-                        is ChatRow.Segment -> key(probeImmediate, probeSession) {
-                            ReplySegmentContent(
-                                row.reply,
-                                row.segment,
-                                showUsage = showUsage,
-                                typing = typing,
-                                isSpeaking = row.reply.id == speakingId,
-                                canSpeak = canSpeak,
-                                onRegenerate = { onRegenerate(row.reply) },
-                                onContinue = onContinue,
-                                onToggleSpeech = { onToggleSpeech(row.reply) },
-                                onSend = onSend,
-                                onApproval = onApproval,
-                                avatarHandoff = avatarHandoff.takeIf {
-                                    row.reply.id == handoffTargetId && row.segment is ReplySegment.Avatar
-                                },
-                                changes = changes[row.reply.id],
-                                changesStyle = changesStyle,
-                                onOpenChanges = onOpenChanges?.let { open -> { open(row.reply.id) } },
-                                parseImmediately = probeImmediate,
-                                probe = scrollProbe,
-                                probeSlotId = probeSlotId,
-                            )
-                        }
+                        is ChatRow.Segment -> ReplySegmentContent(
+                            row.reply,
+                            row.segment,
+                            showUsage = showUsage,
+                            typing = typing,
+                            isSpeaking = row.reply.id == speakingId,
+                            canSpeak = canSpeak,
+                            onRegenerate = { onRegenerate(row.reply) },
+                            onContinue = onContinue,
+                            onToggleSpeech = { onToggleSpeech(row.reply) },
+                            onSend = onSend,
+                            onApproval = onApproval,
+                            avatarHandoff = avatarHandoff.takeIf {
+                                row.reply.id == handoffTargetId && row.segment is ReplySegment.Avatar
+                            },
+                            changes = changes[row.reply.id],
+                            changesStyle = changesStyle,
+                            onOpenChanges = onOpenChanges?.let { open -> { open(row.reply.id) } },
+                            parseImmediately = true,
+                        )
                     }
                 }
             }
         }
-        }
-        val clipboard = LocalClipboard.current
-        Surface(
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp + topPadding),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = {
-                    val next = !probeImmediate
-                    probeImmediate = next
-                    scrollProbe.reset(next)
-                    probeSession = scrollProbe.session
-                    probeCopied = false
-                }) {
-                    Text("IMM ${if (probeImmediate) "ON" else "OFF"}")
-                }
-                TextButton(onClick = { scrollProbe.mark(1) }) { Text("MARK") }
-                TextButton(onClick = {
-                    scrollProbe.reset(probeImmediate)
-                    probeSession = scrollProbe.session
-                    probeCopied = false
-                }) { Text("RESET") }
-                TextButton(onClick = {
-                    scope.launch {
-                        clipboard.copyText(scrollProbe.dump())
-                        probeCopied = true
-                    }
-                }) { Text(if (probeCopied) "COPIED" else "COPY LOG") }
-            }
         }
         ScrollToBottomButton(
             visible = !atBottom,

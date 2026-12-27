@@ -200,8 +200,6 @@ fun ReplySegmentContent(
     // True only when this segment is its own LazyColumn row (split reply):
     // its height must be right on the first measure, see MarkdownContent.
     parseImmediately: Boolean = false,
-    probe: ScrollProbe? = null,
-    probeSlotId: Int = -1,
 ) {
     val corner: (@Composable () -> Unit)? = if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.COMPACT) {
         { ChangesCorner(changes, onOpenChanges) }
@@ -228,8 +226,6 @@ fun ReplySegmentContent(
                 typing,
                 isStopped = segment.isStopped,
                 parseImmediately = parseImmediately,
-                probe = probe,
-                probeSlotId = probeSlotId,
             )
         }
         is ReplySegment.Work -> WorkBlock(segment.part, trailing = corner.takeIf { segment.partIndex == 0 })

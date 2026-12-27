@@ -10,7 +10,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -55,63 +54,17 @@ import id.ai.aria.ui.pictures.PictureSyntax
 import org.intellij.markdown.ast.getTextInNode
 
 @Composable
-fun MarkdownContent(
-    text: String,
-    modifier: Modifier = Modifier,
-    parseImmediately: Boolean = false,
-    probe: ScrollProbe? = null,
-    probeSlotId: Int = -1,
-) {
+fun MarkdownContent(text: String, modifier: Modifier = Modifier, parseImmediately: Boolean = false) {
     val reply = rememberReplyMarkdown(text)
     val blocks = remember(reply.markdown) { MarkdownBlocks.split(reply.markdown) }
-    var blockIndex = -1
     MarkdownBlocksContent(blocks, reply, modifier) { block ->
-        blockIndex++
-        val currentBlockIndex = blockIndex
-        // Split reply rows parse immediately so the row measures at its
-        // real height on entry. The async parse starts in a loading
-        // state (or retains the reused slot's previous segment), which
-        // temporarily collapses the distance to the bottom of the
-        // reverse list and lets a scroll clamp straight to the end.
-        val markdownState = rememberMarkdownState(block.markdown, retainState = true, immediate = parseImmediately)
-        if (probe != null) {
-            val requestedHash = remember(block.markdown) { ScrollProbe.hash(block.markdown) }
-            LaunchedEffect(markdownState, requestedHash, probeSlotId, currentBlockIndex) {
-                markdownState.state.collect { state ->
-                    when (state) {
-                        is State.Loading -> probe.markdownState(
-                            probeSlotId,
-                            currentBlockIndex,
-                            ScrollProbe.MD_LOADING,
-                            requestedHash,
-                            0L,
-                            block.markdown.length,
-                            0,
-                        )
-                        is State.Success -> probe.markdownState(
-                            probeSlotId,
-                            currentBlockIndex,
-                            ScrollProbe.MD_SUCCESS,
-                            requestedHash,
-                            ScrollProbe.hash(state.content),
-                            block.markdown.length,
-                            state.content.length,
-                        )
-                        is State.Error -> probe.markdownState(
-                            probeSlotId,
-                            currentBlockIndex,
-                            ScrollProbe.MD_ERROR,
-                            requestedHash,
-                            0L,
-                            block.markdown.length,
-                            0,
-                        )
-                    }
-                }
-            }
-        }
         Markdown(
-            markdownState = markdownState,
+            // Split reply rows parse immediately so the row measures at its
+            // real height on entry. The async parse starts in a loading
+            // state (or retains the reused slot's previous segment), which
+            // temporarily collapses the distance to the bottom of the
+            // reverse list and lets a scroll clamp straight to the end.
+            markdownState = rememberMarkdownState(block.markdown, retainState = true, immediate = parseImmediately),
             modifier = Modifier.fillMaxWidth(),
             colors = appMarkdownColors(),
             typography = appMarkdownTypography(),
