@@ -55,9 +55,18 @@ internal object UnifiedWebProvider {
         return search == originOf(settings.fetch.customUrl)
     }
 
-    /** Scheme, host and port of an endpoint template, with its placeholders neutralised. */
+    /**
+     * Scheme, host and port of an endpoint template, with its placeholders neutralised.
+     * A placeholder inside the authority (between `://` and the first `/`, `?` or `#`)
+     * refuses unification: neutralising it would fake an origin match while the filled
+     * template can point at a host or port the key was never configured for.
+     */
     private fun originOf(template: String): String? {
-        val filled = template.trim()
+        val trimmed = template.trim()
+        val authority = trimmed.substringAfter("://", missingDelimiterValue = "")
+            .takeWhile { it != '/' && it != '?' && it != '#' }
+        if (authority.isEmpty() || '{' in authority) return null
+        val filled = trimmed
             .replace("{query}", "x").replace("{count}", "1").replace("{key}", "x").replace("{url}", "x")
         val url = filled.toHttpUrlOrNull() ?: return null
         return "${url.scheme}://${url.host}:${url.port}"

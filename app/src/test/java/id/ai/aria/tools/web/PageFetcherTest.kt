@@ -126,6 +126,44 @@ class PageFetcherTest {
     }
 
     @Test
+    fun `a placeholder in the reader host or port does not borrow the search key`() {
+        for ((searchUrl, readerUrl) in listOf(
+            "https://x.example.com/search" to "https://{query}.example.com/read/{url}",
+            "https://x.example.com:143/search" to "https://x.example.com:{count}43/read/{url}",
+        )) {
+            val settings = ToolSettings(
+                search = SearchSettings(
+                    backend = SearchBackend.CUSTOM,
+                    custom = CustomSearch(url = searchUrl, apiKey = "search-key"),
+                ),
+                fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = readerUrl),
+            )
+
+            assertEquals(readerUrl, "", UnifiedWebProvider.fetchSettings(settings).customApiKey)
+        }
+    }
+
+    @Test
+    fun `a different scheme or port does not borrow the search key`() = runTest {
+        val host = server.url("/").host
+        val port = server.url("/").port
+        for (searchUrl in listOf("https://$host:$port/search", "http://$host:${port + 1}/search")) {
+            respond("text")
+            val settings = ToolSettings(
+                search = SearchSettings(
+                    backend = SearchBackend.CUSTOM,
+                    custom = CustomSearch(url = searchUrl, apiKey = "search-key"),
+                ),
+                fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
+            )
+
+            fetcher.fetch(page, settings)
+
+            assertNull(searchUrl, server.takeRequest().headers["Authorization"])
+        }
+    }
+
+    @Test
     fun `html answers are converted to text with the title`() = runTest {
         respond("<!DOCTYPE html><html><head><title>Hi</title></head><body><p>One</p><p>Two</p></body></html>")
         val result = fetcher.fetch(page, FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/").toString()))

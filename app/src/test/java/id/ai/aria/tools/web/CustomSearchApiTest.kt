@@ -146,6 +146,33 @@ class CustomSearchApiTest {
     }
 
     @Test
+    fun `a placeholder in the search host does not borrow the reader key`() = runTest {
+        val searcher = WebSearcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
+        val settings = ToolSettings(
+            search = SearchSettings(
+                backend = SearchBackend.CUSTOM,
+                custom = CustomSearch(
+                    url = "https://{query}.example.com/search",
+                    method = SearchMethod.GET,
+                    headers = listOf(HeaderEntry("Authorization", "Bearer {key}")),
+                ),
+            ),
+            fetch = FetchSettings(
+                FetchBackend.CUSTOM,
+                customUrl = "https://x.example.com/read/{url}",
+                customApiKey = "reader-key",
+            ),
+        )
+
+        // No key is lent across the placeholder host, so search refuses for lack of its
+        // own key instead of sending the reader key to a query-chosen host.
+        val failure = runCatching { searcher.search("attacker", 3, settings) }.exceptionOrNull()
+
+        assertTrue(failure is ToolArgumentException)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
     fun `a failed extract does not change search results or the stored settings`() = runTest {
         val body = """{"results": [{"title": "Hit", "url": "https://hit.example"}]}"""
         server.enqueue(MockResponse.Builder().body(body).build())
