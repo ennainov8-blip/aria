@@ -5,6 +5,7 @@ import id.ai.aria.data.db.MessageRole
 import id.ai.aria.data.db.MessageStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ContextMeterTest {
@@ -88,6 +89,32 @@ class ContextMeterTest {
         )
 
         assertEquals(1_500, ContextMeter.projectedUsedBy(messages))
+    }
+
+    @Test
+    fun `the projection subtracts diet shrinkage when a new result ages an old one out`() {
+        // Six large results were whole in the anchor prompt (keepRecentToolResults = 6);
+        // one small new result pushes the oldest out, where the diet shrinks it to
+        // head+tail+notice, so the next prompt is far below the naive projection.
+        val messages = listOf(row(MessageRole.USER)) +
+            List(6) { row(MessageRole.TOOL, content = "x".repeat(40_000)) } +
+            row(MessageRole.ASSISTANT, prompt = 63_950, completion = 0) +
+            row(MessageRole.TOOL, content = "x".repeat(400))
+
+        val projected = ContextMeter.projectedUsedBy(messages)!!
+        // Naive (no diet adjustment) would be 63_950 + 100 = 64_050, over a 64k threshold.
+        assertTrue("projected=$projected", projected < 64_000)
+        assertTrue("projected=$projected", projected < 56_000)
+    }
+
+    @Test
+    fun `the projection diet-adjusts appended results beyond the recent keep`() {
+        val messages = listOf(row(MessageRole.ASSISTANT, prompt = 1_000, completion = 0)) +
+            List(7) { row(MessageRole.TOOL, content = "x".repeat(40_000)) }
+
+        val projected = ContextMeter.projectedUsedBy(messages)!!
+        // Naive would be 1_000 + 70_000; the oldest appended result is diet-shrunk.
+        assertTrue("projected=$projected", projected in 61_000 until 63_000)
     }
 
     @Test

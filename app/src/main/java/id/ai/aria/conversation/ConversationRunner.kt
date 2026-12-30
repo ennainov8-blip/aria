@@ -175,6 +175,15 @@ class ConversationRunner(
         queued
     }
 
+    private fun hasQueued(chatId: String): Boolean = synchronized(queueLock) {
+        !_queues.value[chatId].isNullOrEmpty()
+    }
+
+    /** Puts a just-taken batch back at the front, ahead of anything queued since. */
+    private fun requeueFront(chatId: String, messages: List<QueuedMessage>) = synchronized(queueLock) {
+        setQueue(chatId, messages + _queues.value[chatId].orEmpty())
+    }
+
     private fun setQueue(chatId: String, messages: List<QueuedMessage>) =
         _queues.update { if (messages.isEmpty()) it - chatId else it + (chatId to messages) }
 
@@ -246,31 +255,39 @@ class ConversationRunner(
      * results) reaches the effective auto-compact threshold (the Coding profile's in a
      * Coding chat, otherwise the global setting) or [ContextCompaction.AUTO_COMPACT_AT] of
      * its limit, whichever first. [gate] carries the run's anti-loop state and [budgetSpent]
-     * blocks compaction once the run budget is spent. Best effort — a failed summary
-     * leaves the run to continue on the uncompacted history, and is not retried this run.
-     * Compaction usage itself stays outside the run budget.
+     * blocks compaction once the run budget is spent. Best effort throughout — a failure
+     * anywhere here (settings/history/model resolution included) leaves the run to continue
+     * on the uncompacted history; only cancellation propagates. A failed summary is not
+     * retried this run, while a preamble failure made no model call and does not latch the
+     * gate. Compaction usage itself stays outside the run budget.
      */
     private suspend fun maybeAutoCompact(chatId: String, run: ModeRun, gate: AutoCompactRunGate, budgetSpent: Boolean) {
-        if (incognito) return
-        val current = settings.current()
-        val threshold = if (run.mode == ChatMode.CODING) run.profile.autoCompactThreshold else current.chat.autoCompactThreshold
-        if (threshold == null) return
-        if (chatId in _compacting.value) return
-        val model = resolveModel(chatId, current) ?: return
-        val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        val selection = ModelSelection(model.provider.id, model.modelId, model.reasoningEffort)
-        val limit = ContextMeter.limitFor(current.chat.contextWindow(selection) ?: info.contextLength)
-        val used = ContextMeter.projectedUsedBy(chats.history(chatId))
-        if (!gate.decide(used, limit, threshold, budgetSpent)) return
         try {
-            compactNow(chatId)
-            gate.onCompacted()
+            if (incognito) return
+            val current = settings.current()
+            val threshold = if (run.mode == ChatMode.CODING) run.profile.autoCompactThreshold else current.chat.autoCompactThreshold
+            if (threshold == null) return
+            if (chatId in _compacting.value) return
+            val model = resolveModel(chatId, current) ?: return
+            val info = catalog.infoLoaded(model.provider.id, model.modelId)
+            val selection = ModelSelection(model.provider.id, model.modelId, model.reasoningEffort)
+            val limit = ContextMeter.limitFor(current.chat.contextWindow(selection) ?: info.contextLength)
+            val used = ContextMeter.projectedUsedBy(chats.history(chatId))
+            if (!gate.decide(used, limit, threshold, budgetSpent)) return
+            try {
+                compactNow(chatId)
+                gate.onCompacted()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                gate.onFailed()
+                // Class name only: provider error text can echo request details.
+                Log.i(STREAM_LOG_TAG, "auto compact failed for $chatId: ${e.javaClass.simpleName}")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            gate.onFailed()
-            // Class name only: provider error text can echo request details.
-            Log.i(STREAM_LOG_TAG, "auto compact failed for $chatId: ${e.javaClass.simpleName}")
+            Log.i(STREAM_LOG_TAG, "auto compact check failed for $chatId: ${e.javaClass.simpleName}")
         }
     }
 
@@ -428,20 +445,36 @@ class ConversationRunner(
                             else if (answered) labelLater(chatId, model, current)
                             return
                         }
+                        // Round boundary: tool results are saved and another model call may
+                        // follow, so check the auto-compact threshold against the latest
+                        // projected use before it. The queue is only taken after any
+                        // compaction: holding a taken batch across that long await would
+                        // lose it to an interrupt/cancel in between and block withdraw,
+                        // while leaving it queued keeps both working and lets messages
+                        // arriving during compaction join verbatim after the summary
+                        // instead of being folded into it. The budget check above already
+                        // returned when spent; passing it keeps that invariant in the gate.
+                        if (finishing && !hasQueued(chatId)) {
+                            // Nothing queued: drain-and-release atomically (Task 10 race).
+                            // A message racing in returns non-empty instead; put it back
+                            // so the compaction below does not hold it in a local.
+                            val raced = takeQueue(chatId, release = self)
+                            if (raced.isEmpty()) {
+                                if (answered) labelLater(chatId, model, current)
+                                return
+                            }
+                            requeueFront(chatId, raced)
+                        }
+                        maybeAutoCompact(chatId, run, autoCompactGate, budgetSpent = shouldStopForBudget(spent, budget))
+                        // Re-decide continuation from the post-compaction queue: everything
+                        // may have been withdrawn during compaction, in which case a
+                        // finishing run ends here with the same atomic release.
                         val queued = takeQueue(chatId, release = self.takeIf { finishing })
                         if (finishing && queued.isEmpty()) {
                             if (answered) labelLater(chatId, model, current)
                             return
                         }
-                        // Round boundary: tool results are saved and another model call
-                        // follows, so check the auto-compact threshold against the latest
-                        // projected use. Queued messages are appended only after any
-                        // compaction, so they stay verbatim in the effective history
-                        // instead of being folded into the summary. The budget check above
-                        // already returned when spent; passing it keeps that invariant
-                        // inside the gate as well.
-                        maybeAutoCompact(chatId, run, autoCompactGate, budgetSpent = shouldStopForBudget(spent, budget))
-                        if (queued.isNotEmpty()) appendQueued(chatId, queued)
+                        appendQueued(chatId, queued)
                     }
                 }
             }

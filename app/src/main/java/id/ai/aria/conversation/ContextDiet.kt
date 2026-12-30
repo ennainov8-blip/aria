@@ -64,32 +64,41 @@ object ContextDiet {
     private fun shrinkToolResults(history: List<MessageEntity>, limits: Limits): List<MessageEntity> {
         val toolIndices = history.indices.filter { history[it].role == MessageRole.TOOL }
         if (toolIndices.isEmpty()) return history
-        val keepFrom = (toolIndices.size - limits.keepRecentToolResults).coerceAtLeast(0)
         val replacements = HashMap<Int, String>()
         toolIndices.forEachIndexed { position, index ->
-            if (position >= keepFrom) return@forEachIndexed
-            val content = history[index].content
             val age = toolIndices.size - 1 - position
-            val spill = SPILL.find(content)?.groupValues?.get(1)
-            when {
-                age >= limits.clearAfterToolCalls -> {
-                    val saved = spill?.let { "; full output saved at $it" }.orEmpty()
-                    replacements[index] = "…[older tool result removed from context — originally ${content.length} characters$saved]…"
-                }
-                content.length > limits.staleToolChars -> {
-                    val saved = spill?.let { "; full output saved at $it" }.orEmpty()
-                    val notice = "\n\n…[older tool result compacted — originally ${content.length} characters$saved; " +
-                        "rerun the tool or read the saved output if still needed]…\n\n"
-                    val head = content.take(KEEP_CHARS)
-                    val tail = content.takeLast(KEEP_CHARS)
-                    replacements[index] = head + notice + tail
-                }
-            }
+            replacementFor(history[index].content, age, limits)?.let { replacements[index] = it }
         }
         if (replacements.isEmpty()) return history
         return history.mapIndexed { index, message ->
             val replacement = replacements[index] ?: return@mapIndexed message
             message.copy(content = replacement)
+        }
+    }
+
+    /**
+     * How many characters a tool result contributes at [age] (0 = newest): its whole
+     * content while among the recent keep, else the shrunk replacement's length. Lets
+     * context projections subtract the shrinkage when a new result ages an old one out.
+     */
+    fun toolResultCharsAfterDiet(content: String, age: Int, limits: Limits = Limits()): Int =
+        replacementFor(content, age, limits)?.length ?: content.length
+
+    private fun replacementFor(content: String, age: Int, limits: Limits): String? {
+        if (age < limits.keepRecentToolResults) return null
+        val spill = SPILL.find(content)?.groupValues?.get(1)
+        return when {
+            age >= limits.clearAfterToolCalls -> {
+                val saved = spill?.let { "; full output saved at $it" }.orEmpty()
+                "…[older tool result removed from context — originally ${content.length} characters$saved]…"
+            }
+            content.length > limits.staleToolChars -> {
+                val saved = spill?.let { "; full output saved at $it" }.orEmpty()
+                val notice = "\n\n…[older tool result compacted — originally ${content.length} characters$saved; " +
+                    "rerun the tool or read the saved output if still needed]…\n\n"
+                content.take(KEEP_CHARS) + notice + content.takeLast(KEEP_CHARS)
+            }
+            else -> null
         }
     }
 }

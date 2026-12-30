@@ -1,5 +1,6 @@
 package id.ai.aria.feature.chat
 
+import id.ai.aria.conversation.ContextDiet
 import id.ai.aria.data.db.MessageEntity
 import id.ai.aria.data.db.MessageRole
 
@@ -23,9 +24,12 @@ data class ContextMeter(val used: Int, val limit: Int, val custom: Int? = null) 
          * estimate of the rows appended since that report (tool results, queued user
          * messages), which the provider has not counted yet. The anchor is the same one
          * [usedBy] picks — the newest assistant round with reported usage after the last
-         * compaction, else that compaction's summary — and rows before it are never
-         * re-estimated. Null when nothing was ever reported, so callers do not compact
-         * blind. Attachment tokens are not estimated.
+         * compaction, else that compaction's summary. Tool results are diet-adjusted:
+         * the anchor prompt counted the then-newest results whole, so a new result aging
+         * an old one out of the diet's recent keep subtracts that shrinkage instead of
+         * over-triggering, and appended results beyond the keep count shrunk. Null when
+         * nothing was ever reported, so callers do not compact blind. Attachment tokens
+         * are not estimated.
          */
         fun projectedUsedBy(messages: List<MessageEntity>): Int? {
             val compactionAt = messages.indexOfLast { it.role == MessageRole.COMPACTION }
@@ -48,7 +52,27 @@ data class ContextMeter(val used: Int, val limit: Int, val custom: Int? = null) 
                 val row = messages[index]
                 row.content.length + (row.contextNote?.length ?: 0)
             }
-            return base + appendedChars / CHARS_PER_TOKEN
+            // Diet delta over the effective history's tool results: each contributes its
+            // dieted length at its next-prompt age, minus what the base already counted
+            // for it (its dieted length at anchor time, or its whole appended estimate).
+            val toolIndices = (compactionAt + 1..messages.lastIndex).filter { messages[it].role == MessageRole.TOOL }
+            val beforeAnchorCount = toolIndices.count { it < anchorAt }
+            var beforeAnchorPosition = 0
+            var dietDeltaChars = 0
+            toolIndices.forEachIndexed { position, index ->
+                val content = messages[index].content
+                val charsNow = ContextDiet.toolResultCharsAfterDiet(content, age = toolIndices.size - 1 - position)
+                dietDeltaChars += if (index < anchorAt) {
+                    val charsAtAnchor = ContextDiet.toolResultCharsAfterDiet(
+                        content,
+                        age = beforeAnchorCount - 1 - beforeAnchorPosition++,
+                    )
+                    charsNow - charsAtAnchor
+                } else {
+                    charsNow - content.length
+                }
+            }
+            return base + Math.floorDiv(appendedChars + dietDeltaChars, CHARS_PER_TOKEN)
         }
 
         // Same rough estimate the runner uses for summary usage.

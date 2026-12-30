@@ -81,7 +81,7 @@ class ContextCompactionTest {
     }
 
     @Test
-    fun `compaction that does not drop usage below the trigger never repeats`() {
+    fun `compaction that does not drop usage below the trigger does not repeat on small growth`() {
         val gate = AutoCompactRunGate()
         assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
         gate.onCompacted()
@@ -93,6 +93,24 @@ class ContextCompactionTest {
     }
 
     @Test
+    fun `substantial growth after compaction compacts again without dropping below first`() {
+        val gate = AutoCompactRunGate()
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        gate.onCompacted()
+        // First observed post-compaction level is 70k; the allowance is a quarter of the
+        // 64k trigger, so growth must reach 86k before compacting again.
+        assertFalse(gate.decide(70_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertFalse(gate.decide(80_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertFalse(gate.decide(85_999, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertTrue(gate.decide(86_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        // And again after that compaction, from its own post-compaction level.
+        gate.onCompacted()
+        assertFalse(gate.decide(90_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertFalse(gate.decide(100_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertTrue(gate.decide(106_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+    }
+
+    @Test
     fun `a failed compaction is not retried again in the same run`() {
         val gate = AutoCompactRunGate()
         assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
@@ -100,6 +118,8 @@ class ContextCompactionTest {
         assertFalse(gate.decide(70_000, 1_000_000, threshold = 64_000, budgetSpent = false))
         assertFalse(gate.decide(10_000, 1_000_000, threshold = 64_000, budgetSpent = false))
         assertFalse(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        // Even substantial growth does not revive a failed gate in the same run.
+        assertFalse(gate.decide(500_000, 1_000_000, threshold = 64_000, budgetSpent = false))
     }
 
     @Test
