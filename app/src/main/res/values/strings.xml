@@ -125,21 +125,6 @@
     <string name="tools_search_backend_html">No key</string>
     <string name="tools_search_backend_searxng" translatable="false">SearXNG</string>
     <string name="tools_search_backend_brave" translatable="false">Brave API</string>
-    <string name="tools_search_backend_custom">Custom</string>
-    <string name="tools_search_custom_templates">Templates</string>
-    <string name="tools_search_custom_templates_hint">Fill in the request for a known service. Your key is kept.</string>
-    <string name="tools_search_custom_url">Request URL</string>
-    <string name="tools_search_custom_url_placeholder" translatable="false">https://api.exa.ai/search</string>
-    <string name="tools_search_custom_placeholders">{query}, {count} and {key} work in the URL, the body and header values.</string>
-    <string name="tools_search_method_get" translatable="false">GET</string>
-    <string name="tools_search_method_post" translatable="false">POST</string>
-    <string name="tools_search_custom_body">Request body (JSON)</string>
-    <string name="tools_search_custom_response">Response format</string>
-    <string name="tools_search_custom_response_summary">Results are read from “%1$s”</string>
-    <string name="tools_search_custom_results_path">List of results, path in the response</string>
-    <string name="tools_search_custom_title_field">Title field</string>
-    <string name="tools_search_custom_link_field">Link field</string>
-    <string name="tools_search_custom_snippet_fields">Snippet fields, the first one with text is used</string>
     <string name="provider_base_url_invalid">Expected an address like https://host/v1</string>
     <string name="provider_models_fetch_failed">Couldn\'t load the model list</string>
     <string name="provider_title">Provider</string>
@@ -432,15 +417,9 @@
     <string name="access_setup_termux_ready">Run this once in Termux so it accepts commands from other apps:</string>
     <string name="access_action_grant">Grant</string>
     <string name="tools_section_fetch">Page reading</string>
-    <string name="tools_fetch_backend_direct">Direct</string>
     <string name="tools_fetch_backend_jina" translatable="false">Jina Reader</string>
-    <string name="tools_fetch_backend_custom">Custom</string>
-    <string name="tools_fetch_backend_direct_hint">The phone downloads the page itself and strips the HTML. No middleman, but pages built by scripts come back empty.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai renders the page and returns clean markdown. Works without a key, a free key raises the rate limit.</string>
-    <string name="tools_fetch_backend_custom_hint">Any reader API that takes the page address in its URL. {url} is replaced with the page address, without it the address goes to the end. If search uses a custom API on the same host, its key is reused here when the key below is left blank.</string>
     <string name="tools_fetch_api_key">API key (optional)</string>
-    <string name="tools_fetch_custom_url">Reader URL</string>
-    <string name="tools_fetch_custom_url_placeholder" translatable="false">https://reader.example.com/{url}</string>
     <string name="tools_read_path_title">Browsing and reading files</string>
     <string name="tools_read_path_summary">Lists folders, reads text files and looks at images</string>
     <string name="tools_write_file_title">Writing files</string>

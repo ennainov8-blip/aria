@@ -112,21 +112,6 @@
     <string name="tools_search_backend_html">无密钥</string>
     <string name="tools_search_backend_searxng" translatable="false">SearXNG</string>
     <string name="tools_search_backend_brave" translatable="false">Brave API</string>
-    <string name="tools_search_backend_custom">自定义</string>
-    <string name="tools_search_custom_templates">模板</string>
-    <string name="tools_search_custom_templates_hint">为已知服务填写请求. 你的密钥会保留.</string>
-    <string name="tools_search_custom_url">请求 URL</string>
-    <string name="tools_search_custom_url_placeholder" translatable="false">https://api.exa.ai/search</string>
-    <string name="tools_search_custom_placeholders">{query}, {count} 和 {key} 可用于 URL, 请求体和请求头值中.</string>
-    <string name="tools_search_method_get" translatable="false">GET</string>
-    <string name="tools_search_method_post" translatable="false">POST</string>
-    <string name="tools_search_custom_body">请求体 (JSON)</string>
-    <string name="tools_search_custom_response">响应格式</string>
-    <string name="tools_search_custom_response_summary">结果从 %1$s 读取</string>
-    <string name="tools_search_custom_results_path">结果列表, 响应中的路径</string>
-    <string name="tools_search_custom_title_field">标题字段</string>
-    <string name="tools_search_custom_link_field">链接字段</string>
-    <string name="tools_search_custom_snippet_fields">摘要字段, 使用第一个有文本的字段</string>
     <string name="provider_base_url_invalid">应为类似 https://host/v1 的地址</string>
     <string name="provider_models_fetch_failed">无法加载模型列表</string>
     <string name="provider_title">提供商</string>
@@ -403,15 +388,9 @@
     <string name="access_setup_termux_ready">在 Termux 中运行一次以下命令, 以便它接受来自其他应用的命令:</string>
     <string name="access_action_grant">授予</string>
     <string name="tools_section_fetch">页面阅读</string>
-    <string name="tools_fetch_backend_direct">直接</string>
     <string name="tools_fetch_backend_jina" translatable="false">Jina Reader</string>
-    <string name="tools_fetch_backend_custom">自定义</string>
-    <string name="tools_fetch_backend_direct_hint">手机自行下载页面并剥离 HTML. 没有中间方, 但由脚本构建的页面会返回空内容.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai 渲染页面并返回干净的 markdown. 无需密钥即可工作, 免费密钥可提高速率限制.</string>
-    <string name="tools_fetch_backend_custom_hint">任何在 URL 中接收页面地址的阅读器 API. {url} 会替换为页面地址, 没有它时地址会追加到末尾.</string>
     <string name="tools_fetch_api_key">API 密钥 (可选)</string>
-    <string name="tools_fetch_custom_url">阅读器 URL</string>
-    <string name="tools_fetch_custom_url_placeholder" translatable="false">https://reader.example.com/{url}</string>
     <string name="tools_read_path_title">读取文件</string>
     <string name="tools_read_path_summary">读取文本文件并查看图片</string>
     <string name="tools_write_file_title">写入文件</string>
