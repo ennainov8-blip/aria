@@ -19,6 +19,10 @@ data class ToolSettings(
     val phoneUse: PhoneUseSettings = PhoneUseSettings(),
     /** True once [migrated] has cleared the OFF entries older builds wrote for mode switches. */
     val modeOffMigrated: Boolean = false,
+    /** Web search/extract service configured in the Layanan menu; derived once from [search]/[fetch] by [migrated]. */
+    val web: WebServiceSettings = WebServiceSettings(),
+    /** True once [migrated] has derived [web] from the legacy [search]/[fetch] fields. */
+    val webServiceMigrated: Boolean = false,
 ) {
     fun permission(toolName: String, default: ToolPermission): ToolPermission = permissions[toolName] ?: default
 
@@ -32,6 +36,8 @@ data class ToolSettings(
             phoneUse = migrated.phoneUse.withCurrentPanelDefaults(),
             permissions = migrated.permissions.withModeOffCleared(modeOffMigrated),
             modeOffMigrated = true,
+            web = if (webServiceMigrated) web else migratedWebService(),
+            webServiceMigrated = true,
         )
     }
 }
@@ -39,9 +45,10 @@ data class ToolSettings(
 /**
  * Defaults for an install with nothing stored yet (or unreadable stored data). Already
  * migrated: there are no legacy mode-written OFF entries to clear, so the first OFF the
- * user saves is manual and must not be cleared on the next load.
+ * user saves is manual and must not be cleared on the next load, and there is no legacy
+ * search/fetch configuration to derive the web service from.
  */
-internal fun freshToolSettings(): ToolSettings = ToolSettings(modeOffMigrated = true)
+internal fun freshToolSettings(): ToolSettings = ToolSettings(modeOffMigrated = true, webServiceMigrated = true)
 
 /**
  * Tools whose OFF entry older builds wrote when a mode switch went off (shell and phone
@@ -145,6 +152,131 @@ data class FetchSettings(
         const val URL_PLACEHOLDER = "{url}"
         const val JINA_READER_URL = "https://r.jina.ai/$URL_PLACEHOLDER"
     }
+}
+
+/** Search provider configured in the Layanan menu; [defaultBaseUrl] applies while no base URL is filled in. */
+@Serializable
+enum class SearchProvider(val defaultBaseUrl: String) {
+    YOU("https://ydc-index.io"),
+    EXA("https://api.exa.ai"),
+    TAVILY("https://api.tavily.com"),
+    BRAVE("https://api.search.brave.com/res/v1"),
+    SEARXNG(""),
+    HTML(""),
+}
+
+/**
+ * Web search/extract service settings. [baseUrl] blank means the provider default; the
+ * page reader falls back to Jina Reader with the optional [jinaApiKey]. The legacy
+ * [SearchSettings]/[FetchSettings] fields stay stored untouched for rollback.
+ */
+@Serializable
+data class WebServiceSettings(
+    val provider: SearchProvider = SearchProvider.HTML,
+    val baseUrl: String = "",
+    val apiKey: String = "",
+    val jinaApiKey: String = "",
+) {
+    val effectiveBaseUrl: String
+        get() = baseUrl.trim().ifEmpty { provider.defaultBaseUrl }
+
+    val needsKey: Boolean
+        get() = when (provider) {
+            SearchProvider.YOU, SearchProvider.EXA, SearchProvider.TAVILY, SearchProvider.BRAVE -> true
+            SearchProvider.SEARXNG, SearchProvider.HTML -> false
+        }
+
+    val supportsExtract: Boolean
+        get() = when (provider) {
+            SearchProvider.YOU, SearchProvider.EXA, SearchProvider.TAVILY -> true
+            SearchProvider.BRAVE, SearchProvider.SEARXNG, SearchProvider.HTML -> false
+        }
+}
+
+/**
+ * Derives the web service from the legacy search/fetch fields, run once by
+ * [ToolSettings.migrated]. A custom search endpoint is recognised as a named provider
+ * only by its exact host; anything else (including a placeholder in the authority)
+ * falls back to HTML scrape and its key is dropped rather than lent to another host.
+ * A key stored only on the fetch side carries over only when both custom templates
+ * share an origin, mirroring the old unified-provider rule. The Jina key carries over
+ * whatever the fetch backend was.
+ */
+private fun ToolSettings.migratedWebService(): WebServiceSettings {
+    val jinaApiKey = fetch.jinaApiKey
+    return when (search.backend) {
+        SearchBackend.HTML_SCRAPE -> WebServiceSettings(jinaApiKey = jinaApiKey)
+        SearchBackend.SEARXNG -> WebServiceSettings(
+            provider = SearchProvider.SEARXNG,
+            baseUrl = search.searxngUrl,
+            jinaApiKey = jinaApiKey,
+        )
+        SearchBackend.BRAVE_API -> WebServiceSettings(
+            provider = SearchProvider.BRAVE,
+            apiKey = search.apiKey,
+            jinaApiKey = jinaApiKey,
+        )
+        SearchBackend.CUSTOM -> {
+            val provider = when (templateOrigin(search.custom.url)?.host) {
+                "ydc-index.io" -> SearchProvider.YOU
+                "api.exa.ai" -> SearchProvider.EXA
+                "api.tavily.com" -> SearchProvider.TAVILY
+                else -> null
+            }
+            if (provider == null) {
+                WebServiceSettings(jinaApiKey = jinaApiKey)
+            } else {
+                WebServiceSettings(
+                    provider = provider,
+                    apiKey = search.custom.apiKey.ifBlank { fetchSideCustomKey() },
+                    jinaApiKey = jinaApiKey,
+                )
+            }
+        }
+    }
+}
+
+/** The fetch-side custom key, only when the fetch template shares the search template's origin. */
+private fun ToolSettings.fetchSideCustomKey(): String {
+    if (fetch.backend != FetchBackend.CUSTOM) return ""
+    val searchOrigin = templateOrigin(search.custom.url) ?: return ""
+    return if (searchOrigin == templateOrigin(fetch.customUrl)) fetch.customApiKey else ""
+}
+
+private data class TemplateOrigin(val scheme: String, val host: String, val port: Int)
+
+/**
+ * Scheme, host and port of an endpoint template. A placeholder inside the authority
+ * (between `://` and the first `/`, `?` or `#`) refuses recognition: filling it in
+ * could point at a host or port the key was never configured for.
+ */
+private fun templateOrigin(template: String): TemplateOrigin? {
+    val trimmed = template.trim()
+    val scheme = trimmed.substringBefore("://", missingDelimiterValue = "").lowercase()
+    val authority = trimmed.substringAfter("://", missingDelimiterValue = "")
+        .takeWhile { it != '/' && it != '?' && it != '#' }
+    if (scheme.isEmpty() || !scheme.first().isLetter() || !scheme.all { it.isLetterOrDigit() || it in "+-." }) return null
+    if (authority.isEmpty() || '{' in authority) return null
+    val hostPort = authority.substringAfterLast('@')
+    val host: String
+    val portText: String?
+    if (hostPort.startsWith("[")) {
+        host = hostPort.substringBefore(']', missingDelimiterValue = "") + "]"
+        portText = hostPort.substringAfter("]:", missingDelimiterValue = "").ifEmpty { null }
+        if (host == "]") return null
+    } else {
+        host = hostPort.substringBefore(':')
+        portText = hostPort.substringAfter(':', missingDelimiterValue = "").ifEmpty { null }
+    }
+    val normalizedHost = host.lowercase().removeSuffix(".")
+    if (normalizedHost.isEmpty()) return null
+    val port = when {
+        portText != null -> portText.toIntOrNull() ?: return null
+        scheme == "https" -> 443
+        scheme == "http" -> 80
+        else -> -1
+    }
+    return TemplateOrigin(scheme, normalizedHost, port)
 }
 
 @Serializable
