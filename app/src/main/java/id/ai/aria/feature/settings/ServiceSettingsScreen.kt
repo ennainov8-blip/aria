@@ -201,7 +201,8 @@ fun ServiceSettingsScreen(onBack: () -> Unit) {
                         result = weatherProbe,
                         hint = stringResource(R.string.services_test_weather_hint),
                         running = weatherRunning,
-                        enabled = weather.forecastUrl.isNotBlank() && weather.geocodingUrl.isNotBlank(),
+                        // Blank fields probe the Open-Meteo defaults, same as saving them does.
+                        enabled = true,
                         onTest = {
                             val generation = weatherGeneration
                             val draft = weather.trimmed()
@@ -259,7 +260,11 @@ private fun WebServiceSettings.canSaveSearch(): Boolean = when {
 
 private fun WebServiceSettings.trimmed() = copy(baseUrl = baseUrl.trim(), apiKey = apiKey.trim(), jinaApiKey = jinaApiKey.trim())
 
-private fun WeatherSettings.trimmed() = copy(forecastUrl = forecastUrl.trim(), geocodingUrl = geocodingUrl.trim())
+/** A blank weather field means the Open-Meteo default its placeholder shows, never an empty URL. */
+private fun WeatherSettings.trimmed() = copy(
+    forecastUrl = forecastUrl.trim().ifBlank { WeatherSettings.DEFAULT_FORECAST_URL },
+    geocodingUrl = geocodingUrl.trim().ifBlank { WeatherSettings.DEFAULT_GEOCODING_URL },
+)
 
 private fun ToolSettings.trimmedServices() = copy(web = web.trimmed(), weather = weather.trimmed())
 
