@@ -51,7 +51,8 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
     override fun permissionFor(arguments: JsonObject, settings: ToolSettings): ToolPermission =
         callPermission(arguments, settings, access.readyStatuses())
 
-    override fun approvalKey(arguments: JsonObject, settings: ToolSettings): String = approvalKey(arguments, settings)
+    override fun approvalKey(arguments: JsonObject, settings: ToolSettings): String =
+        Companion.approvalKey(arguments, settings)
 
     override fun promptNote(settings: ToolSettings): String =
         promptNote(settings, access.readyStatuses(), access.workspace.path)

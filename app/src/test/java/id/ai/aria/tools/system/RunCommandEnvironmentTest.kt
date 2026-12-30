@@ -4,8 +4,10 @@ import id.ai.aria.data.settings.AccessSettings
 import id.ai.aria.data.settings.ShellMode
 import id.ai.aria.data.settings.ToolPermission
 import id.ai.aria.data.settings.ToolSettings
+import android.content.ContextWrapper
 import id.ai.aria.llm.ToolSpec
 import id.ai.aria.system.shell.AccessStatus
+import id.ai.aria.system.shell.ShellAccess
 import id.ai.aria.tools.Tool
 import id.ai.aria.tools.ToolOutcome
 import id.ai.aria.tools.ToolTier
@@ -159,6 +161,25 @@ class RunCommandEnvironmentTest {
         val settings = settings(shell = ShellMode.LINUX)
         assertEquals(RunCommandTool.approvalKey(args(), settings), RunCommandTool.approvalKey(args("linux"), settings))
         assertFalse(RunCommandTool.approvalKey(args("sandbox"), settings) == RunCommandTool.approvalKey(args("root"), settings))
+    }
+
+    @Test
+    fun `instance approval key is per environment and does not recurse`() {
+        // Regression: the instance override once called itself instead of the companion
+        // function, so every run_command call died with StackOverflowError before the
+        // permission check. The companion-only test above cannot see that; this goes
+        // through a real tool instance, the path the runner takes.
+        val context = object : ContextWrapper(null) {
+            override fun getFilesDir() = java.io.File("/tmp/aria-test-files")
+            override fun getCacheDir() = java.io.File("/tmp/aria-test-cache")
+            override fun getPackageName() = "id.ai.aria.debug"
+        }
+        val tool = RunCommandTool(ShellAccess(context))
+        val settings = settings(shell = ShellMode.LINUX)
+        assertEquals("run_command:linux", tool.approvalKey(args(), settings))
+        assertEquals("run_command:linux", tool.approvalKey(args("linux"), settings))
+        assertEquals("run_command:sandbox", tool.approvalKey(args("sandbox"), settings))
+        assertEquals("run_command:root", tool.approvalKey(args("root"), settings))
     }
 
     @Test
