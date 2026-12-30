@@ -65,6 +65,7 @@ data class SettingsDestinations(
     val memory: () -> Unit,
     val network: () -> Unit,
     val tools: () -> Unit,
+    val services: () -> Unit,
     val reminders: () -> Unit,
     val voice: () -> Unit,
     val access: () -> Unit,
@@ -88,6 +89,7 @@ data class SettingsDestinations(
         SettingsPage.APPEARANCE -> appearance()
         SettingsPage.VOICE -> voice()
         SettingsPage.TOOLS -> tools()
+        SettingsPage.SERVICES -> services()
         SettingsPage.MCP -> mcp()
         SettingsPage.SKILLS -> skills()
         SettingsPage.USAGE -> usage()
@@ -188,6 +190,7 @@ private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: Too
     SettingsPage.APPEARANCE -> stringResource(R.string.settings_appearance_summary)
     SettingsPage.VOICE -> voiceSummary(settings)
     SettingsPage.TOOLS -> toolsSummary(settings, registry)
+    SettingsPage.SERVICES -> stringResource(settings.tools.web.provider.label)
     SettingsPage.MCP -> mcpSummary(settings)
     SettingsPage.SKILLS -> null
     SettingsPage.USAGE -> stringResource(R.string.settings_usage_summary)

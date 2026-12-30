@@ -31,14 +31,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Search
 import id.ai.aria.ui.components.SearchOverlay
 import id.ai.aria.R
-import id.ai.aria.data.settings.CustomSearch
-import id.ai.aria.data.settings.FetchBackend
-import id.ai.aria.data.settings.FetchSettings
-import id.ai.aria.data.settings.HeaderEntry
-import id.ai.aria.data.settings.SearchBackend
-import id.ai.aria.data.settings.SearchSettings
 import id.ai.aria.data.settings.ToolSettings
-import id.ai.aria.tools.web.UnifiedWebProvider
 import id.ai.aria.ui.components.rememberSectionFolds
 import id.ai.aria.ui.components.SaveAction
 import id.ai.aria.ui.components.SettingsScaffold
@@ -52,20 +45,23 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
     var tools by remember { mutableStateOf<ToolSettings?>(null) }
     var saved by remember { mutableStateOf<ToolSettings?>(null) }
 
-    LaunchedEffect(Unit) { container.settings.current().tools.let { saved = it.trimmed(); tools = it } }
+    LaunchedEffect(Unit) { container.settings.current().tools.let { saved = it; tools = it } }
 
     val save = tools?.let { current ->
-        val draft = current.trimmed()
-        // Completeness follows the effective (unified) provider, so a key entered once
-        // for a custom API shared by search and reader can be saved from either side.
-        SaveAction(
-            isDirty = draft != saved,
-            canSave = UnifiedWebProvider.searchSettings(current).isComplete() &&
-                UnifiedWebProvider.fetchSettings(current).isComplete(),
-        ) {
+        // This menu only flips tool switches now; the web and weather services live in the
+        // Layanan menu. Their settings (and access/phone-use, owned by their own screens)
+        // are taken from the persisted settings so saving here can never overwrite them.
+        SaveAction(isDirty = current != saved, canSave = true) {
             scope.launch {
-                container.settings.updateTools { persisted -> draft.copy(access = persisted.access, phoneUse = persisted.phoneUse) }
-                saved = draft
+                container.settings.updateTools { persisted ->
+                    current.copy(
+                        web = persisted.web,
+                        weather = persisted.weather,
+                        access = persisted.access,
+                        phoneUse = persisted.phoneUse,
+                    )
+                }
+                saved = current
                 onBack()
             }
         }
@@ -109,13 +105,7 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
                     onChange = { tool, permission -> tools = current.withPermission(tool.spec.name, permission) },
                     folds = folds,
                     sectionModifier = { category -> anchors.anchor(category) },
-                ) { category ->
-                    if (category == ToolCategory.WEB) {
-                        CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { searchServiceCards(current.search, folds) { tools = current.copy(search = it) } }
-                        CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { fetchServiceCards(current.fetch) { tools = current.copy(fetch = it) } }
-                        CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { weatherServiceCards(current.weather) { tools = current.copy(weather = it) } }
-                    }
-                }
+                )
             }
         }
     }
@@ -144,31 +134,4 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-private fun FetchSettings.isComplete(): Boolean = backend != FetchBackend.CUSTOM || customUrl.isNotBlank()
-
-private fun SearchSettings.isComplete(): Boolean = when (backend) {
-    SearchBackend.HTML_SCRAPE -> true
-    SearchBackend.SEARXNG -> searxngUrl.isNotBlank()
-    SearchBackend.BRAVE_API -> apiKey.isNotBlank()
-    SearchBackend.CUSTOM -> custom.isComplete
-}
-
-private fun ToolSettings.trimmed() = copy(
-    search = search.copy(searxngUrl = search.searxngUrl.trim(), apiKey = search.apiKey.trim(), custom = search.custom.trimmed()),
-    weather = weather.copy(forecastUrl = weather.forecastUrl.trim(), geocodingUrl = weather.geocodingUrl.trim()),
-    fetch = fetch.copy(jinaApiKey = fetch.jinaApiKey.trim(), customUrl = fetch.customUrl.trim(), customApiKey = fetch.customApiKey.trim()),
-)
-
-private fun CustomSearch.trimmed() = copy(
-    url = url.trim(),
-    apiKey = apiKey.trim(),
-    headers = headers.filter { it.name.isNotBlank() }.map { HeaderEntry(it.name.trim(), it.value.trim()) },
-    body = body.trim(),
-    resultsPath = resultsPath.trim(),
-    titleField = titleField.trim(),
-    linkField = linkField.trim(),
-    snippetFields = snippetFields.trim(),
-)
-
 private val SPY_OFFSET = 96.dp
-private val SERVICE_GROUP_GAP = 12.dp

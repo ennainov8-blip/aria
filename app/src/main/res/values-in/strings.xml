@@ -13,6 +13,14 @@
     <string name="settings_section_capabilities">Kemampuan</string>
     <string name="settings_tools">Alat</string>
     <string name="settings_tools_summary">%1$d dari %2$d aktif</string>
+    <string name="settings_services">Layanan</string>
+    <string name="services_provider_html">Tanpa key</string>
+    <string name="services_reader_title">Pembaca halaman</string>
+    <string name="services_reader_summary">Halaman dibaca lewat extract penyedia pencarian bila mendukung, selain itu lewat Jina Reader. Kunci Jina opsional dan menaikkan batas lajunya.</string>
+    <string name="services_jina_key">Kunci Jina (opsional)</string>
+    <string name="services_test">Tes koneksi</string>
+    <string name="services_test_search_hint">Mengirim pencarian contoh dengan pengaturan ini</string>
+    <string name="services_test_weather_hint">Mencari kota contoh dengan alamat ini</string>
     <string name="settings_section_providers">Penyedia</string>
     <string name="settings_provider_active">Aktif</string>
     <string name="settings_add_provider">Tambah penyedia</string>

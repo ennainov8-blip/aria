@@ -14,6 +14,19 @@
     <string name="settings_section_capabilities">Capabilities</string>
     <string name="settings_tools">Tools</string>
     <string name="settings_tools_summary">%1$d of %2$d enabled</string>
+    <string name="settings_services">Services</string>
+    <string name="services_provider_you" translatable="false">You.com</string>
+    <string name="services_provider_exa" translatable="false">Exa</string>
+    <string name="services_provider_tavily" translatable="false">Tavily</string>
+    <string name="services_provider_brave" translatable="false">Brave</string>
+    <string name="services_provider_searxng" translatable="false">SearXNG</string>
+    <string name="services_provider_html">No key</string>
+    <string name="services_reader_title">Page reader</string>
+    <string name="services_reader_summary">Pages are read through the search provider\'s extract when it supports one, otherwise through Jina Reader. A Jina key is optional and raises its rate limit.</string>
+    <string name="services_jina_key">Jina API key (optional)</string>
+    <string name="services_test">Test connection</string>
+    <string name="services_test_search_hint">Sends a sample search with these settings</string>
+    <string name="services_test_weather_hint">Looks up a sample city with these addresses</string>
     <string name="settings_section_providers">Providers</string>
     <string name="settings_provider_active">Active</string>
     <string name="settings_add_provider">Add provider</string>

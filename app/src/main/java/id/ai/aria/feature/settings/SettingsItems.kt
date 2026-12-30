@@ -43,6 +43,10 @@ val SETTINGS_ITEMS: List<SettingsItem> = listOf(
     SettingsItem(SettingsPage.VOICE, R.string.voice_settings_speak, R.string.voice_page_speech),
     SettingsItem(SettingsPage.VOICE, R.string.voice_settings_engine, R.string.voice_page_speech),
 
+    SettingsItem(SettingsPage.SERVICES, R.string.tools_web_search_title),
+    SettingsItem(SettingsPage.SERVICES, R.string.services_reader_title),
+    SettingsItem(SettingsPage.SERVICES, R.string.tools_weather_title),
+
     SettingsItem(SettingsPage.PHONE_USE, R.string.phone_use_overlay),
     SettingsItem(SettingsPage.PHONE_USE, R.string.phone_use_start_glow),
     SettingsItem(SettingsPage.PHONE_USE, R.string.phone_use_help_sound),

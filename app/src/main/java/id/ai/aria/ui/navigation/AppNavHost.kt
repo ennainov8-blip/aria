@@ -57,6 +57,7 @@ import id.ai.aria.feature.settings.NetworkSettingsScreen
 import id.ai.aria.feature.settings.NotificationSettingsScreen
 import id.ai.aria.feature.settings.ProviderEditorScreen
 import id.ai.aria.feature.settings.SettingsDestinations
+import id.ai.aria.feature.settings.ServiceSettingsScreen
 import id.ai.aria.feature.settings.ToolSettingsScreen
 import id.ai.aria.feature.settings.McpServerEditorScreen
 import id.ai.aria.feature.settings.McpServersScreen
@@ -138,6 +139,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                     memory = { navController.navigate(MemorySettingsRoute) },
                     network = { navController.navigate(NetworkSettingsRoute) },
                     tools = { navController.navigate(ToolSettingsRoute) },
+                    services = { navController.navigate(ServiceSettingsRoute) },
                     reminders = { navController.navigate(RemindersRoute) },
                     voice = { navController.navigate(VoiceSettingsRoute) },
                     access = { navController.navigate(DeviceAccessRoute) },
@@ -236,6 +238,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         }
         screen<NetworkSettingsRoute>(backMotion) { NetworkSettingsScreen(onBack = navController::popBackStack) }
         screen<ToolSettingsRoute>(backMotion) { ToolSettingsScreen(onBack = navController::popBackStack) }
+        screen<ServiceSettingsRoute>(backMotion) { ServiceSettingsScreen(onBack = navController::popBackStack) }
         screen<SkillsRoute>(backMotion) { SkillsScreen(onBack = navController::popBackStack) }
         screen<UsageRoute>(backMotion) { UsageScreen(onBack = navController::popBackStack) }
         screen<BackupRoute>(backMotion) { BackupScreen(onBack = navController::popBackStack) }
