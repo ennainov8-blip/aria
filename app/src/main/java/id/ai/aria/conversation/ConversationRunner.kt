@@ -241,12 +241,16 @@ class ConversationRunner(
     }
 
     /**
-     * Automatic compaction before a reply: when the chat's last reported context use reaches
-     * the effective auto-compact threshold (the Coding profile's in a Coding chat, otherwise
-     * the global setting) or [ContextCompaction.AUTO_COMPACT_AT] of its limit, whichever first.
-     * Best effort — a failed summary leaves the reply to run on the uncompacted history.
+     * Automatic compaction before a reply and at round boundaries inside a run: when the
+     * chat's projected context use (last reported use plus rows appended since, e.g. tool
+     * results) reaches the effective auto-compact threshold (the Coding profile's in a
+     * Coding chat, otherwise the global setting) or [ContextCompaction.AUTO_COMPACT_AT] of
+     * its limit, whichever first. [gate] carries the run's anti-loop state and [budgetSpent]
+     * blocks compaction once the run budget is spent. Best effort — a failed summary
+     * leaves the run to continue on the uncompacted history, and is not retried this run.
+     * Compaction usage itself stays outside the run budget.
      */
-    private suspend fun maybeAutoCompact(chatId: String, run: ModeRun) {
+    private suspend fun maybeAutoCompact(chatId: String, run: ModeRun, gate: AutoCompactRunGate, budgetSpent: Boolean) {
         if (incognito) return
         val current = settings.current()
         val threshold = if (run.mode == ChatMode.CODING) run.profile.autoCompactThreshold else current.chat.autoCompactThreshold
@@ -256,13 +260,15 @@ class ConversationRunner(
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val selection = ModelSelection(model.provider.id, model.modelId, model.reasoningEffort)
         val limit = ContextMeter.limitFor(current.chat.contextWindow(selection) ?: info.contextLength)
-        val used = ContextMeter.usedBy(chats.history(chatId)) ?: return
-        if (!ContextCompaction.shouldAutoCompact(used, limit, threshold)) return
+        val used = ContextMeter.projectedUsedBy(chats.history(chatId))
+        if (!gate.decide(used, limit, threshold, budgetSpent)) return
         try {
             compactNow(chatId)
+            gate.onCompacted()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            gate.onFailed()
             // Class name only: provider error text can echo request details.
             Log.i(STREAM_LOG_TAG, "auto compact failed for $chatId: ${e.javaClass.simpleName}")
         }
@@ -383,12 +389,9 @@ class ConversationRunner(
             var spent = 0
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
-            var autoCompactTried = false
+            val autoCompactGate = AutoCompactRunGate()
+            maybeAutoCompact(chatId, run, autoCompactGate, budgetSpent = shouldStopForBudget(spent, budget))
             while (true) {
-                if (!autoCompactTried) {
-                    autoCompactTried = true
-                    maybeAutoCompact(chatId, run)
-                }
                 // MCP tool names only exist once their server is Ready; recompute the mode
                 // adjustment after waiting, or a Daily run leaks MCP into catalog and search
                 // (including a server that only became Ready mid-run).
@@ -401,6 +404,10 @@ class ConversationRunner(
                         // A retry is another model call, so the budget gates it too.
                         if (budget != null && shouldStopForBudget(spent, budget)) return saveBudgetClosing(chatId, model, spent, budget)
                         failedRound = outcome.row
+                        // No boundary compaction before a retry: it replays the same round
+                        // (resumed row plus its partial text), so compacting here would fold
+                        // that partial into a summary and then replay it. The next finished
+                        // round's boundary checks again.
                         waitBeforeRetry(chatId, outcome, failures, plan)
                     }
                     is RoundOutcome.Finished -> {
@@ -422,12 +429,19 @@ class ConversationRunner(
                             return
                         }
                         val queued = takeQueue(chatId, release = self.takeIf { finishing })
-                        if (queued.isNotEmpty()) {
-                            appendQueued(chatId, queued)
-                        } else if (finishing) {
+                        if (finishing && queued.isEmpty()) {
                             if (answered) labelLater(chatId, model, current)
                             return
                         }
+                        // Round boundary: tool results are saved and another model call
+                        // follows, so check the auto-compact threshold against the latest
+                        // projected use. Queued messages are appended only after any
+                        // compaction, so they stay verbatim in the effective history
+                        // instead of being folded into the summary. The budget check above
+                        // already returned when spent; passing it keeps that invariant
+                        // inside the gate as well.
+                        maybeAutoCompact(chatId, run, autoCompactGate, budgetSpent = shouldStopForBudget(spent, budget))
+                        if (queued.isNotEmpty()) appendQueued(chatId, queued)
                     }
                 }
             }

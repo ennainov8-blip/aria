@@ -18,3 +18,37 @@ object ContextCompaction {
         return used >= minOf(threshold, guard)
     }
 }
+
+/**
+ * One run's auto-compact gate, checked before the first round and at every round boundary
+ * (after tool results are saved, before the next model call). Pure state so the anti-loop
+ * rules are unit-testable without the runner:
+ *
+ * - A spent run budget never compacts, and does not consume or latch the gate.
+ * - After a compaction the gate disarms until a check observes usage back below the
+ *   trigger, so a summary that stays over the threshold cannot compact every round,
+ *   while a long run that grows over the threshold again still can.
+ * - A failed compaction latches off for the rest of the run; the next run tries again.
+ */
+class AutoCompactRunGate {
+    private var armed = true
+    private var failed = false
+
+    fun decide(used: Int?, limit: Int, threshold: Int?, budgetSpent: Boolean): Boolean {
+        if (failed || budgetSpent) return false
+        if (!ContextCompaction.shouldAutoCompact(used, limit, threshold)) {
+            // Below the trigger (or off/unknown): a real drop re-arms after a compaction.
+            if (used != null && threshold != null) armed = true
+            return false
+        }
+        return armed
+    }
+
+    fun onCompacted() {
+        armed = false
+    }
+
+    fun onFailed() {
+        failed = true
+    }
+}

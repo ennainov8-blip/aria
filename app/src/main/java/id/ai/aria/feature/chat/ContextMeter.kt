@@ -17,5 +17,41 @@ data class ContextMeter(val used: Int, val limit: Int, val custom: Int? = null) 
             }
             return reply ?: messages.lastOrNull { it.role == MessageRole.COMPACTION }?.completionTokens
         }
+
+        /**
+         * [usedBy] projected to the next model call: the last reported use plus an
+         * estimate of the rows appended since that report (tool results, queued user
+         * messages), which the provider has not counted yet. The anchor is the same one
+         * [usedBy] picks — the newest assistant round with reported usage after the last
+         * compaction, else that compaction's summary — and rows before it are never
+         * re-estimated. Null when nothing was ever reported, so callers do not compact
+         * blind. Attachment tokens are not estimated.
+         */
+        fun projectedUsedBy(messages: List<MessageEntity>): Int? {
+            val compactionAt = messages.indexOfLast { it.role == MessageRole.COMPACTION }
+            val replyAt = (messages.lastIndex downTo compactionAt + 1).firstOrNull { index ->
+                val row = messages[index]
+                row.role == MessageRole.ASSISTANT && row.promptTokens != null
+            }
+            val anchorAt: Int
+            val base: Int
+            if (replyAt != null) {
+                anchorAt = replyAt
+                base = messages[replyAt].let { (it.promptTokens ?: 0) + (it.completionTokens ?: 0) }
+            } else if (compactionAt >= 0) {
+                anchorAt = compactionAt
+                base = messages[compactionAt].completionTokens ?: return null
+            } else {
+                return null
+            }
+            val appendedChars = (anchorAt + 1..messages.lastIndex).sumOf { index ->
+                val row = messages[index]
+                row.content.length + (row.contextNote?.length ?: 0)
+            }
+            return base + appendedChars / CHARS_PER_TOKEN
+        }
+
+        // Same rough estimate the runner uses for summary usage.
+        private const val CHARS_PER_TOKEN = 4
     }
 }

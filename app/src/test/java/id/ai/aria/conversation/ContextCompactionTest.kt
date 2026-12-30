@@ -43,6 +43,66 @@ class ContextCompactionTest {
     }
 
     @Test
+    fun `a round boundary compacts once the threshold is crossed mid-run`() {
+        val gate = AutoCompactRunGate()
+        assertFalse(gate.decide(63_999, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+    }
+
+    @Test
+    fun `a round boundary never compacts when off, guard included`() {
+        val gate = AutoCompactRunGate()
+        assertFalse(gate.decide(1_000_000, 1_000_000, threshold = null, budgetSpent = false))
+        assertFalse(gate.decide(1_000_000, 1_000_000, threshold = null, budgetSpent = false))
+    }
+
+    @Test
+    fun `a spent budget blocks the boundary compaction without consuming the gate`() {
+        val gate = AutoCompactRunGate()
+        assertFalse(gate.decide(200_000, 1_000_000, threshold = 64_000, budgetSpent = true))
+        assertTrue(gate.decide(200_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+    }
+
+    @Test
+    fun `unknown usage at a boundary never compacts and does not latch`() {
+        val gate = AutoCompactRunGate()
+        assertFalse(gate.decide(null, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+    }
+
+    @Test
+    fun `after compaction drops usage the gate re-arms for a later crossing`() {
+        val gate = AutoCompactRunGate()
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        gate.onCompacted()
+        assertFalse(gate.decide(10_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertFalse(gate.decide(63_999, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+    }
+
+    @Test
+    fun `compaction that does not drop usage below the trigger never repeats`() {
+        val gate = AutoCompactRunGate()
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        gate.onCompacted()
+        assertFalse(gate.decide(70_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertFalse(gate.decide(80_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        // Only an observed drop below the trigger re-arms it.
+        assertFalse(gate.decide(10_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+    }
+
+    @Test
+    fun `a failed compaction is not retried again in the same run`() {
+        val gate = AutoCompactRunGate()
+        assertTrue(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        gate.onFailed()
+        assertFalse(gate.decide(70_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertFalse(gate.decide(10_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+        assertFalse(gate.decide(64_000, 1_000_000, threshold = 64_000, budgetSpent = false))
+    }
+
+    @Test
     fun `the options are off, 64k, 128k, 256k and 512k`() {
         assertEquals(listOf(null, 64_000, 128_000, 256_000, 512_000), ContextCompaction.AUTO_COMPACT_OPTIONS)
     }
