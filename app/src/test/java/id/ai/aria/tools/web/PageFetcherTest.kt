@@ -1,8 +1,12 @@
 package id.ai.aria.tools.web
 
+import id.ai.aria.data.settings.CustomSearch
 import id.ai.aria.data.settings.FetchBackend
 import id.ai.aria.data.settings.FetchSettings
 import id.ai.aria.data.settings.NetworkSettings
+import id.ai.aria.data.settings.SearchBackend
+import id.ai.aria.data.settings.SearchSettings
+import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.net.HttpClientProvider
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -53,6 +57,72 @@ class PageFetcherTest {
         val request = server.takeRequest()
         assertEquals("/r/https://example.com/post?id=1", request.target)
         assertNull(request.headers["Authorization"])
+    }
+
+    @Test
+    fun `a custom provider shared with search lends its key to the reader when the reader key is blank`() = runTest {
+        respond("# Post\n\nHello")
+        val settings = ToolSettings(
+            search = SearchSettings(
+                backend = SearchBackend.CUSTOM,
+                custom = CustomSearch(url = server.url("/search").toString(), apiKey = "shared-key"),
+            ),
+            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
+        )
+
+        val result = fetcher.fetch(page, settings)
+
+        assertEquals("Bearer shared-key", server.takeRequest().headers["Authorization"])
+        assertEquals(FetchedPage(null, "# Post\n\nHello"), result)
+    }
+
+    @Test
+    fun `separate custom keys keep working exactly as before`() = runTest {
+        respond("text")
+        val settings = ToolSettings(
+            search = SearchSettings(
+                backend = SearchBackend.CUSTOM,
+                custom = CustomSearch(url = server.url("/search").toString(), apiKey = "search-key"),
+            ),
+            fetch = FetchSettings(
+                FetchBackend.CUSTOM,
+                customUrl = server.url("/read/").toString() + "{url}",
+                customApiKey = "reader-key",
+            ),
+        )
+
+        fetcher.fetch(page, settings)
+
+        assertEquals("Bearer reader-key", server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun `a custom search key is not lent to a reader on a different origin`() = runTest {
+        respond("text")
+        val settings = ToolSettings(
+            search = SearchSettings(
+                backend = SearchBackend.CUSTOM,
+                custom = CustomSearch(url = "https://search.example.com/search", apiKey = "search-key"),
+            ),
+            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
+        )
+
+        fetcher.fetch(page, settings)
+
+        assertNull(server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun `a non-custom search key is not lent to the reader`() = runTest {
+        respond("text")
+        val settings = ToolSettings(
+            search = SearchSettings(backend = SearchBackend.BRAVE_API, apiKey = "brave-key"),
+            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
+        )
+
+        fetcher.fetch(page, settings)
+
+        assertNull(server.takeRequest().headers["Authorization"])
     }
 
     @Test

@@ -38,6 +38,7 @@ import id.ai.aria.data.settings.HeaderEntry
 import id.ai.aria.data.settings.SearchBackend
 import id.ai.aria.data.settings.SearchSettings
 import id.ai.aria.data.settings.ToolSettings
+import id.ai.aria.tools.web.UnifiedWebProvider
 import id.ai.aria.ui.components.rememberSectionFolds
 import id.ai.aria.ui.components.SaveAction
 import id.ai.aria.ui.components.SettingsScaffold
@@ -55,7 +56,13 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
 
     val save = tools?.let { current ->
         val draft = current.trimmed()
-        SaveAction(isDirty = draft != saved, canSave = current.search.isComplete() && current.fetch.isComplete()) {
+        // Completeness follows the effective (unified) provider, so a key entered once
+        // for a custom API shared by search and reader can be saved from either side.
+        SaveAction(
+            isDirty = draft != saved,
+            canSave = UnifiedWebProvider.searchSettings(current).isComplete() &&
+                UnifiedWebProvider.fetchSettings(current).isComplete(),
+        ) {
             scope.launch {
                 container.settings.updateTools { persisted -> draft.copy(access = persisted.access, phoneUse = persisted.phoneUse) }
                 saved = draft

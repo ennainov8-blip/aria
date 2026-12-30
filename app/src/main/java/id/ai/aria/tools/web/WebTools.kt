@@ -33,7 +33,7 @@ class WebSearchTool(private val searcher: WebSearcher) : Tool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
         val query = arguments.requireString("query")
         val count = (arguments.optionalInt("count") ?: DEFAULT_RESULTS).coerceIn(1, MAX_RESULTS)
-        val hits = searcher.search(query, count, settings.search)
+        val hits = searcher.search(query, count, settings)
         if (hits.isEmpty()) return ToolOutcome.error("Nothing found for \"$query\"")
         return ToolOutcome(json.encodeToString(SearchResults.serializer(), SearchResults(query, hits)))
     }
@@ -62,7 +62,7 @@ class ReadWebpageTool(private val fetcher: PageFetcher) : Tool {
         val raw = arguments.requireString("url")
         val url = raw.toHttpUrlOrNull() ?: throw ToolArgumentException("Not an http(s) address: \"$raw\"")
         val offset = (arguments.optionalInt("offset") ?: 0).coerceAtLeast(0)
-        val page = fetcher.fetch(url, settings.fetch)
+        val page = fetcher.fetch(url, settings)
         if (page.text.isBlank()) return ToolOutcome.error("The page has no text (it may be rendered by scripts)")
         if (offset >= page.text.length) return ToolOutcome.error("Offset $offset is past the end of the page (${page.text.length} characters)")
         val end = minOf(offset + MAX_TEXT_CHARS, page.text.length)

@@ -1,12 +1,15 @@
 package id.ai.aria.tools.web
 
 import id.ai.aria.data.settings.CustomSearch
+import id.ai.aria.data.settings.FetchBackend
+import id.ai.aria.data.settings.FetchSettings
 import id.ai.aria.data.settings.HeaderEntry
 import id.ai.aria.data.settings.NetworkSettings
 import id.ai.aria.data.settings.SearchBackend
 import id.ai.aria.data.settings.SearchMethod
 import id.ai.aria.data.settings.SearchPresets
 import id.ai.aria.data.settings.SearchSettings
+import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.net.HttpClientProvider
 import id.ai.aria.tools.ToolArgumentException
 import kotlinx.coroutines.flow.flowOf
@@ -17,6 +20,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -113,6 +117,61 @@ class CustomSearchApiTest {
         assertEquals("secret", recorded.headers["x-api-key"])
         assertTrue(recorded.body?.utf8().orEmpty().contains("exa query"))
         assertEquals(listOf(SearchHit("Hit", "https://hit.example", "found it")), hits)
+    }
+
+    @Test
+    fun `a custom provider shared with the reader lends its key to search when the search key is blank`() = runTest {
+        server.enqueue(MockResponse.Builder().body("""{"results": [{"title": "Hit", "url": "https://hit.example"}]}""").build())
+        val searcher = WebSearcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
+        val settings = ToolSettings(
+            search = SearchSettings(
+                backend = SearchBackend.CUSTOM,
+                custom = CustomSearch(
+                    url = server.url("/search").toString() + "?q={query}",
+                    method = SearchMethod.GET,
+                    headers = listOf(HeaderEntry("Authorization", "Bearer {key}")),
+                ),
+            ),
+            fetch = FetchSettings(
+                FetchBackend.CUSTOM,
+                customUrl = server.url("/read/").toString() + "{url}",
+                customApiKey = "shared-key",
+            ),
+        )
+
+        val hits = searcher.search("query", 3, settings)
+
+        assertEquals("Bearer shared-key", server.takeRequest().headers["Authorization"])
+        assertEquals(listOf(SearchHit("Hit", "https://hit.example")), hits)
+    }
+
+    @Test
+    fun `a failed extract does not change search results or the stored settings`() = runTest {
+        val body = """{"results": [{"title": "Hit", "url": "https://hit.example"}]}"""
+        server.enqueue(MockResponse.Builder().body(body).build())
+        server.enqueue(MockResponse.Builder().code(500).body("reader down").build())
+        server.enqueue(MockResponse.Builder().body(body).build())
+        val clients = HttpClientProvider(flowOf(NetworkSettings()), TestScope())
+        val settings = ToolSettings(
+            search = SearchSettings(
+                backend = SearchBackend.CUSTOM,
+                custom = CustomSearch(
+                    url = server.url("/search").toString() + "?q={query}",
+                    method = SearchMethod.GET,
+                    apiKey = "shared-key",
+                ),
+            ),
+            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
+        )
+        val stored = settings.copy()
+
+        val before = WebSearcher(clients).search("query", 3, settings)
+        val extract = runCatching { PageFetcher(clients).fetch("https://hit.example".toHttpUrl(), settings) }
+        val after = WebSearcher(clients).search("query", 3, settings)
+
+        assertTrue(extract.isFailure)
+        assertEquals(before, after)
+        assertEquals(stored, settings)
     }
 
     @Test

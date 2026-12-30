@@ -2,6 +2,7 @@ package id.ai.aria.tools.web
 
 import id.ai.aria.data.settings.FetchBackend
 import id.ai.aria.data.settings.FetchSettings
+import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.net.HttpClientProvider
 import id.ai.aria.net.fetchText
 import id.ai.aria.tools.ToolArgumentException
@@ -12,6 +13,9 @@ import okhttp3.Request
 data class FetchedPage(val title: String?, val text: String)
 
 class PageFetcher(private val httpClients: HttpClientProvider) {
+    suspend fun fetch(url: HttpUrl, settings: ToolSettings): FetchedPage =
+        fetch(url, UnifiedWebProvider.fetchSettings(settings))
+
     suspend fun fetch(url: HttpUrl, settings: FetchSettings): FetchedPage = when (settings.backend) {
         FetchBackend.DIRECT -> direct(url)
         FetchBackend.JINA_READER -> throughReader(FetchSettings.JINA_READER_URL, settings.jinaApiKey, url)

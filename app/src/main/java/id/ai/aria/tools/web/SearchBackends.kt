@@ -1,7 +1,10 @@
 package id.ai.aria.tools.web
 
+import id.ai.aria.data.settings.FetchBackend
+import id.ai.aria.data.settings.FetchSettings
 import id.ai.aria.data.settings.SearchBackend
 import id.ai.aria.data.settings.SearchSettings
+import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.net.HttpClientProvider
 import id.ai.aria.net.fetchText
 import id.ai.aria.tools.ToolArgumentException
@@ -24,8 +27,48 @@ data class SearchHit(val title: String, val url: String, val snippet: String = "
 @Serializable
 data class SearchResults(val query: String, val results: List<SearchHit>)
 
+/**
+ * The one provider shape the existing backends can share: a custom API configured on both
+ * sides. No named backend exists on both sides (Brave/Exa/Keenable search only, Jina Reader
+ * extract only), so search and extract are unified only when both backends are CUSTOM and
+ * their endpoint templates have the same origin — then the API key entered once, on either
+ * side, serves both tools. A key entered on both sides, different origins, or any non-custom
+ * backend keeps the separate configuration exactly as stored; in particular a key is never
+ * lent to a different host. Resolution is a pure copy: stored settings are never rewritten.
+ */
+internal object UnifiedWebProvider {
+    fun searchSettings(settings: ToolSettings): SearchSettings {
+        if (!isShared(settings) || settings.search.custom.apiKey.isNotBlank()) return settings.search
+        val key = settings.fetch.customApiKey.takeIf { it.isNotBlank() } ?: return settings.search
+        return settings.search.copy(custom = settings.search.custom.copy(apiKey = key))
+    }
+
+    fun fetchSettings(settings: ToolSettings): FetchSettings {
+        if (!isShared(settings) || settings.fetch.customApiKey.isNotBlank()) return settings.fetch
+        val key = settings.search.custom.apiKey.takeIf { it.isNotBlank() } ?: return settings.fetch
+        return settings.fetch.copy(customApiKey = key)
+    }
+
+    private fun isShared(settings: ToolSettings): Boolean {
+        if (settings.search.backend != SearchBackend.CUSTOM || settings.fetch.backend != FetchBackend.CUSTOM) return false
+        val search = originOf(settings.search.custom.url) ?: return false
+        return search == originOf(settings.fetch.customUrl)
+    }
+
+    /** Scheme, host and port of an endpoint template, with its placeholders neutralised. */
+    private fun originOf(template: String): String? {
+        val filled = template.trim()
+            .replace("{query}", "x").replace("{count}", "1").replace("{key}", "x").replace("{url}", "x")
+        val url = filled.toHttpUrlOrNull() ?: return null
+        return "${url.scheme}://${url.host}:${url.port}"
+    }
+}
+
 class WebSearcher(private val httpClients: HttpClientProvider, private val locale: () -> Locale = Locale::getDefault) {
     private val json = Json { ignoreUnknownKeys = true }
+
+    suspend fun search(query: String, count: Int, settings: ToolSettings): List<SearchHit> =
+        search(query, count, UnifiedWebProvider.searchSettings(settings))
 
     suspend fun search(query: String, count: Int, settings: SearchSettings): List<SearchHit> {
         val hits = when (settings.backend) {
