@@ -34,6 +34,23 @@ interface Tool {
 
     fun promptNote(settings: ToolSettings): String? = null
 
+    /**
+     * The spec shown to the model for a run with [settings]. Most tools are static; a tool whose
+     * description depends on the current settings (run_command's available environments) builds
+     * it here, at the moment specs are requested.
+     */
+    fun specFor(settings: ToolSettings): ToolSpec = spec
+
+    /**
+     * Permission for one specific call, when it can differ from the tool's general permission
+     * (run_command per environment). Null means the general permission decides. OFF here means
+     * the call will be rejected by the tool itself, so no approval is asked for it.
+     */
+    fun permissionFor(arguments: JsonObject, settings: ToolSettings): ToolPermission? = null
+
+    /** Key an "allow for this session" approval is remembered under; defaults to the tool name. */
+    fun approvalKey(arguments: JsonObject, settings: ToolSettings): String = spec.name
+
     suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome
 
     suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome = execute(arguments, settings)
@@ -97,6 +114,12 @@ fun JsonObjectBuilder.stringProperty(name: String, description: String, maxLengt
     put("type", "string")
     put("description", description)
     maxLength?.let { put("maxLength", it) }
+}
+
+fun JsonObjectBuilder.enumProperty(name: String, description: String, values: List<String>) = putJsonObject(name) {
+    put("type", "string")
+    put("description", description)
+    putJsonArray("enum") { values.forEach { add(JsonPrimitive(it)) } }
 }
 
 fun JsonObjectBuilder.integerProperty(name: String, description: String, minimum: Int, maximum: Int) = putJsonObject(name) {

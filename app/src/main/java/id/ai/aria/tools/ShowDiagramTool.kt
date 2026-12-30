@@ -3,7 +3,6 @@ package id.ai.aria.tools
 import id.ai.aria.data.settings.ToolSettings
 import id.ai.aria.llm.ToolSpec
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -103,10 +102,4 @@ class ShowDiagramTool : Tool {
     companion object {
         const val NAME = "show_diagram"
     }
-}
-
-private fun JsonObjectBuilder.enumProperty(name: String, description: String, values: List<String>) = putJsonObject(name) {
-    put("type", "string")
-    put("description", description)
-    putJsonArray("enum") { values.forEach { add(it) } }
 }

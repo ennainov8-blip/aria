@@ -154,7 +154,15 @@ enum class ShellMode { SANDBOX, LINUX, TERMUX, SHIZUKU, ROOT }
 enum class FileScope { APP, SHARED_STORAGE, ROOT }
 
 @Serializable
-data class AccessSettings(val shell: ShellMode = ShellMode.SANDBOX, val files: FileScope = FileScope.APP) {
+data class AccessSettings(
+    val shell: ShellMode = ShellMode.SANDBOX,
+    val files: FileScope = FileScope.APP,
+    /**
+     * Per-environment permission for `run_command`. An environment with no entry follows the
+     * general `run_command` permission; an empty map is exactly the old behaviour.
+     */
+    val environmentPermissions: Map<ShellMode, ToolPermission> = emptyMap(),
+) {
     val usesRoot: Boolean get() = shell == ShellMode.ROOT || files == FileScope.ROOT
 }
 

@@ -27,12 +27,36 @@ class ShellAccess(context: Context) {
         ShellMode.ROOT -> root
     }
 
+    /**
+     * True once a root probe in this process has succeeded. Checking root runs `su`, which can
+     * prompt the user, so anything that merely wants to know whether root is available (the
+     * run_command spec, per-call environment checks) reads this instead of probing again.
+     */
+    @Volatile
+    var rootVerified: Boolean = false
+        private set
+
     suspend fun status(mode: ShellMode, probeRoot: Boolean): AccessStatus = when (mode) {
         ShellMode.SANDBOX -> AccessStatus.READY
         ShellMode.LINUX -> linux.status()
         ShellMode.TERMUX -> termux.status()
         ShellMode.SHIZUKU -> shizuku.status()
-        ShellMode.ROOT -> if (probeRoot) root.status() else AccessStatus.UNKNOWN
+        ShellMode.ROOT -> if (probeRoot) root.status().also { rootVerified = it == AccessStatus.READY } else AccessStatus.UNKNOWN
+    }
+
+    /**
+     * Readiness of every environment without side effects: the non-root checks are cheap local
+     * lookups, and root reports READY only when it was already verified (see [rootVerified]),
+     * never by triggering a new root prompt.
+     */
+    fun readyStatuses(): Map<ShellMode, AccessStatus> = ShellMode.entries.associateWith { mode ->
+        when (mode) {
+            ShellMode.SANDBOX -> AccessStatus.READY
+            ShellMode.LINUX -> linux.status()
+            ShellMode.TERMUX -> termux.status()
+            ShellMode.SHIZUKU -> shizuku.status()
+            ShellMode.ROOT -> if (rootVerified) AccessStatus.READY else AccessStatus.UNKNOWN
+        }
     }
 
     private companion object {

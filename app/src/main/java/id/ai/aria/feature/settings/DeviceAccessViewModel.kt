@@ -12,6 +12,7 @@ import id.ai.aria.assistant.AssistantRole
 import id.ai.aria.data.settings.FileScope
 import id.ai.aria.data.settings.SettingsRepository
 import id.ai.aria.data.settings.ShellMode
+import id.ai.aria.data.settings.ToolPermission
 import id.ai.aria.system.control.PhoneControl
 import id.ai.aria.system.files.DeviceFiles
 import id.ai.aria.system.health.DeviceHealth
@@ -46,6 +47,11 @@ class DeviceAccessViewModel(
 
     val fileScope: StateFlow<FileScope?> = settings.settings.map { it.tools.access.files }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Per-environment run_command permissions; an environment with no entry follows the general one. */
+    val environmentPermissions: StateFlow<Map<ShellMode, ToolPermission>> =
+        settings.settings.map { it.tools.access.environmentPermissions }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val permissions: StateFlow<Map<DevicePermission, AccessStatus>> = _permissions.asStateFlow()
 
@@ -107,6 +113,20 @@ class DeviceAccessViewModel(
     fun selectShell(mode: ShellMode) {
         viewModelScope.launch { settings.updateTools { it.copy(access = it.access.copy(shell = mode)) } }
         if (mode == ShellMode.ROOT) checkRootIfUnknown()
+    }
+
+    /** Sets [mode]'s own permission, or clears it back to following the general one when null. */
+    fun setEnvironmentPermission(mode: ShellMode, permission: ToolPermission?) {
+        viewModelScope.launch {
+            settings.updateTools { tools ->
+                val updated = if (permission == null) {
+                    tools.access.environmentPermissions - mode
+                } else {
+                    tools.access.environmentPermissions + (mode to permission)
+                }
+                tools.copy(access = tools.access.copy(environmentPermissions = updated))
+            }
+        }
     }
 
     fun selectFiles(scope: FileScope) {

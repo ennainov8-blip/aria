@@ -37,7 +37,7 @@ class ToolRegistry(
     val all: List<Tool> get() = builtIn + connected().filter { it.spec.name !in builtInByName }
 
     fun specs(settings: ToolSettings, opened: Set<String>): List<ToolSpec> =
-        visible(settings, opened).map { it.spec }
+        visible(settings, opened).map { it.specFor(settings) }
 
     fun deferredCatalog(settings: ToolSettings, opened: Set<String>): List<ToolCatalogEntry> =
         all.filter { !isCore(it) && it.spec.name !in opened && permission(it, settings) != ToolPermission.OFF }
@@ -76,6 +76,24 @@ class ToolRegistry(
 
     fun permission(toolName: String, settings: ToolSettings): ToolPermission =
         find(toolName)?.let { permission(it, settings) } ?: ToolPermission.OFF
+
+    /**
+     * Permission for one call, letting the tool narrow it for that call's arguments
+     * (run_command's per-environment permission). Unparseable arguments fall back to the
+     * general permission; the call itself is then rejected when executed.
+     */
+    fun permission(call: ToolCall, settings: ToolSettings): ToolPermission {
+        val tool = find(call.name) ?: return ToolPermission.OFF
+        val arguments = parseArguments(call.arguments) ?: return permission(tool, settings)
+        return tool.permissionFor(arguments, settings) ?: permission(tool, settings)
+    }
+
+    /** Key an "allow for this session" approval for [call] is remembered under. */
+    fun approvalKey(call: ToolCall, settings: ToolSettings): String {
+        val tool = find(call.name) ?: return call.name
+        val arguments = parseArguments(call.arguments) ?: return call.name
+        return tool.approvalKey(arguments, settings)
+    }
 
     fun promptNotes(settings: ToolSettings, opened: Set<String>): List<String> =
         visible(settings, opened).mapNotNull { it.promptNote(settings) }.distinct()

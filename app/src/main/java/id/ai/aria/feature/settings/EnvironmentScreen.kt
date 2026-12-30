@@ -36,6 +36,7 @@ import com.composables.icons.materialsymbols.rounded.Smartphone
 import com.composables.icons.materialsymbols.rounded.Terminal
 import id.ai.aria.R
 import id.ai.aria.data.settings.ShellMode
+import id.ai.aria.data.settings.ToolPermission
 import id.ai.aria.system.shell.AccessStatus
 import id.ai.aria.system.shell.TermuxShell
 import id.ai.aria.ui.components.FoldableHeader
@@ -50,6 +51,7 @@ import kotlinx.coroutines.launch
 fun EnvironmentScreen(onBack: () -> Unit) {
     val viewModel = appViewModel { DeviceAccessViewModel(it.appContext, it.settings, it.shellAccess, it.deviceFiles, it.phoneControl, it.health) }
     val shellMode by viewModel.shellMode.collectAsStateWithLifecycle()
+    val environmentPermissions by viewModel.environmentPermissions.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val checkingRoot by viewModel.checkingRoot.collectAsStateWithLifecycle()
     val installingLinux by viewModel.installingLinux.collectAsStateWithLifecycle()
@@ -62,16 +64,17 @@ fun EnvironmentScreen(onBack: () -> Unit) {
     SettingsScaffold(stringResource(R.string.settings_environment), onBack) { padding ->
         val shell = shellMode ?: return@SettingsScaffold
         EnvironmentContent(
-            state = EnvironmentState(shell, permissions, checkingRoot, installingLinux, linuxError),
+            state = EnvironmentState(shell, permissions, checkingRoot, installingLinux, linuxError, environmentPermissions),
             folds = folds,
             actionFor = actionFor,
             onSelectShell = viewModel::selectShell,
+            onEnvironmentPermission = viewModel::setEnvironmentPermission,
             padding = padding,
         )
     }
 }
 
-internal enum class EnvironmentSection { SHELL }
+internal enum class EnvironmentSection { SHELL, PERMISSIONS }
 
 internal data class EnvironmentState(
     val shell: ShellMode,
@@ -79,6 +82,7 @@ internal data class EnvironmentState(
     val checkingRoot: Boolean,
     val installingLinux: Boolean = false,
     val linuxError: String? = null,
+    val environmentPermissions: Map<ShellMode, ToolPermission> = emptyMap(),
 ) {
     fun statusOf(permission: DevicePermission?): AccessStatus = permission?.let { statuses[it] } ?: AccessStatus.READY
 }
@@ -89,6 +93,7 @@ internal fun EnvironmentContent(
     folds: SectionFolds,
     actionFor: (DevicePermission, AccessStatus) -> PermissionAction?,
     onSelectShell: (ShellMode) -> Unit,
+    onEnvironmentPermission: (ShellMode, ToolPermission?) -> Unit = { _, _ -> },
     padding: PaddingValues,
 ) {
     LazyColumn(
@@ -138,8 +143,48 @@ internal fun EnvironmentContent(
                 item(key = "termux-note") { TermuxNote(Modifier.padding(top = 12.dp).animateItem()) }
             }
         }
+
+        val permissionsOpen = folds.isOpen(EnvironmentSection.PERMISSIONS.name)
+        item(key = "header-environment-permissions") {
+            FoldableHeader(
+                title = stringResource(R.string.access_section_environment_permissions),
+                expanded = permissionsOpen,
+                onToggle = { folds.toggle(EnvironmentSection.PERMISSIONS.name) },
+                modifier = Modifier.animateItem(),
+            )
+        }
+        if (permissionsOpen) {
+            item(key = "caption-environment-permissions") {
+                SectionCaption(R.string.access_environment_permissions_hint, Modifier.animateItem())
+            }
+            ShellMode.entries.forEachIndexed { index, mode ->
+                item(key = "environment-permission-${mode.name}") {
+                    SettingCard(
+                        icon = mode.presentation.icon,
+                        title = stringResource(mode.presentation.title),
+                        shape = ListItemDefaults.segmentedShapes(index, ShellMode.entries.size).shape,
+                        modifier = Modifier.animateItem(),
+                        below = {
+                            ChoicePill(
+                                choices = ENVIRONMENT_PERMISSION_CHOICES,
+                                selected = state.environmentPermissions[mode],
+                                onSelect = { onEnvironmentPermission(mode, it) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        },
+                    )
+                }
+            }
+        }
     }
 }
+
+private val ENVIRONMENT_PERMISSION_CHOICES: List<Choice<ToolPermission?>> = listOf(
+    Choice(null, R.string.tools_permission_default),
+    Choice(ToolPermission.ASK, R.string.tools_permission_ask),
+    Choice(ToolPermission.AUTO, R.string.tools_permission_auto),
+    Choice(ToolPermission.OFF, R.string.tools_permission_off),
+)
 
 @Composable
 private fun TermuxNote(modifier: Modifier = Modifier) {

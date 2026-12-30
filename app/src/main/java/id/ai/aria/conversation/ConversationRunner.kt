@@ -579,9 +579,12 @@ class ConversationRunner(
     }
 
     private suspend fun isApproved(chatId: String, round: StreamingDraft, call: ToolCall, settings: ToolSettings): Boolean {
-        if (tools.permission(call.name, settings) != ToolPermission.ASK || approvals.isAllowedForSession(chatId, call.name)) return true
+        // Per-call permission: run_command can ask in one environment and run freely in
+        // another, and a session approval is remembered per environment too.
+        val sessionKey = tools.approvalKey(call, settings)
+        if (tools.permission(call, settings) != ToolPermission.ASK || approvals.isAllowedForSession(chatId, sessionKey)) return true
         publish(chatId, round.copy(awaitingCallId = call.id))
-        return approvals.request(chatId, call)
+        return approvals.request(chatId, call, sessionKey)
     }
 
     private suspend fun buildTurns(chatId: String, agent: AgentProfile, toolSettings: ToolSettings, run: ModeRun, fullHistory: List<MessageEntity>, continuing: String, family: ModelFamily?, toolsAvailable: Boolean): List<ChatTurn> {
