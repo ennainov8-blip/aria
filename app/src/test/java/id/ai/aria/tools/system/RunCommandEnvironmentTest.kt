@@ -78,12 +78,41 @@ class RunCommandEnvironmentTest {
     }
 
     @Test
-    fun `unverified root is rejected unless root is the configured default`() {
+    fun `unverified root is rejected even when root is the configured default`() {
         val unverified = statuses(ShellMode.SANDBOX) + (ShellMode.ROOT to AccessStatus.UNKNOWN)
-        assertNotNull(RunCommandTool.rejection(ShellMode.ROOT, settings(), unverified))
-        // A user who configured root as their default shell keeps the old behaviour:
-        // no new verification gate on the path they already use.
-        assertNull(RunCommandTool.rejection(ShellMode.ROOT, settings(shell = ShellMode.ROOT), unverified))
+        // Explicit environment=root with another default: rejected, naming what is available.
+        val explicit = RunCommandTool.rejection(ShellMode.ROOT, settings(), unverified)
+        assertNotNull(explicit)
+        assertTrue(explicit!!.contains("sandbox"))
+        // Empty environment resolving to a root default: rejected the same way, with a hint
+        // where root can be verified. No silent run, no new root prompt.
+        val byDefault = RunCommandTool.rejection(ShellMode.ROOT, settings(shell = ShellMode.ROOT), unverified)
+        assertNotNull(byDefault)
+        assertTrue(byDefault!!.contains("sandbox"))
+        assertTrue(byDefault.contains("Environment"))
+        assertEquals(
+            ToolPermission.OFF,
+            RunCommandTool.callPermission(args(), settings(shell = ShellMode.ROOT), unverified),
+        )
+    }
+
+    @Test
+    fun `prompt note does not name unverified root`() {
+        val unverified = statuses(ShellMode.SANDBOX) + (ShellMode.ROOT to AccessStatus.UNKNOWN)
+        val note = RunCommandTool.promptNote(settings(shell = ShellMode.ROOT), unverified, "/workspace")
+        assertFalse(note.lowercase().contains("root"))
+        assertTrue(note.contains("configured default"))
+        assertTrue(note.contains("sandbox"))
+        // The available environments are listed once, not duplicated.
+        assertEquals(1, note.lowercase().split("sandbox").size - 1)
+
+        // Even another environment's note must not name root before it is verified.
+        val sandboxNote = RunCommandTool.promptNote(settings(), unverified, "/workspace")
+        assertFalse(sandboxNote.lowercase().contains("root"))
+
+        val spec = RunCommandTool.specFor(settings(shell = ShellMode.ROOT), unverified)
+        assertFalse(spec.description.lowercase().contains("root"))
+        assertTrue(spec.description.contains("currently unavailable"))
     }
 
     @Test

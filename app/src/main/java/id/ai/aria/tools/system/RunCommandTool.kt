@@ -53,47 +53,8 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
 
     override fun approvalKey(arguments: JsonObject, settings: ToolSettings): String = approvalKey(arguments, settings)
 
-    override fun promptNote(settings: ToolSettings): String {
-        val available = availableEnvironments(settings, access.readyStatuses())
-        val default = settings.access.shell
-        // A configured root default keeps working before re-verification (see rejection), so
-        // its note stands even though root is not listed as an available environment yet.
-        val defaultUsable = default in available ||
-            (default == ShellMode.ROOT && effectivePermission(default, settings) != ToolPermission.OFF)
-        if (available.isEmpty() && !defaultUsable) {
-            return "$NAME has no shell environment available right now; calls will be rejected."
-        }
-        val note = if (defaultUsable) {
-            defaultNote(default)
-        } else {
-            "$NAME's configured default environment is currently unavailable, so pass environment explicitly. " +
-                "Available environments: ${available.joinToString { environmentName(it) }}."
-        }
-        val others = available.filter { it != default }
-        return if (others.isEmpty()) {
-            note
-        } else {
-            note + " Other available environments: ${others.joinToString { environmentName(it) }} " +
-                "(pass environment to $NAME to use one; each call there starts a fresh one-shot shell" +
-                if (ShellMode.LINUX in others) ", except linux, whose calls share the persistent session described for it" else "" +
-                ")."
-        }
-    }
-
-    private fun defaultNote(mode: ShellMode): String = when (mode) {
-        ShellMode.SANDBOX -> "$NAME runs /system/bin/sh (toybox) inside this app's own sandbox, without root. " +
-            "The working directory is the app workspace ${access.workspace.path}; other apps' data and most of shared storage are not reachable."
-        ShellMode.LINUX -> "$NAME runs /bin/sh in an Alpine Linux userland (proot, fake root, aarch64, musl) inside this app. " +
-            "The working directory /workspace is the app workspace. Calls share one persistent shell session per chat: cd, export, variables and shell functions persist between calls. " +
-            "There is no job control (&, jobs, fg) and commands that read stdin get EOF. " +
-            "A command that does not finish within timeout_seconds kills the session and resets its state; pass background=true or stateless=true to run a fresh one-shot shell instead, without touching the session. " +
-            "Install packages with apk add (for example apk add git python3 nodejs curl ffmpeg), they persist between calls. " +
-            "No systemd, no docker; syscall-heavy tools run a few times slower than native."
-        ShellMode.TERMUX -> "$NAME runs bash inside Termux as the Termux user, starting in its home directory. " +
-            "Termux packages are available and more can be installed with pkg install -y. No root."
-        ShellMode.SHIZUKU -> "$NAME runs sh through Shizuku with adb shell privileges: pm, am, cmd, settings, dumpsys, input and similar tools work, but there is no root."
-        ShellMode.ROOT -> "$NAME runs as root (uid 0) through su. Everything on the device is reachable, so double check destructive commands."
-    }
+    override fun promptNote(settings: ToolSettings): String =
+        promptNote(settings, access.readyStatuses(), access.workspace.path)
 
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
         val command = arguments.requireString("command")
@@ -174,20 +135,68 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
 
         /**
          * Why a call in [mode] must not run, or null when it may. The message names the
-         * environments that are available instead. Root is the one exception to the readiness
-         * gate: when the user configured root as their default shell, calls keep the old
-         * behaviour instead of being blocked until root is re-verified in this process.
+         * environments that are available instead. Root is gated like every other environment:
+         * until it has been verified in this process (see ShellAccess.rootVerified) a call for
+         * it — explicit, or empty resolving to a root default — is rejected rather than run or
+         * allowed to trigger a root prompt.
          */
         fun rejection(mode: ShellMode, settings: ToolSettings, statuses: Map<ShellMode, AccessStatus>): String? {
             if (effectivePermission(mode, settings) == ToolPermission.OFF) {
                 return "Environment \"${environmentName(mode)}\" is turned off. ${availableText(settings, statuses)}"
             }
-            val ready = statuses[mode] == AccessStatus.READY ||
-                (mode == ShellMode.ROOT && settings.access.shell == ShellMode.ROOT)
-            if (!ready) {
-                return "Environment \"${environmentName(mode)}\" is not available. ${availableText(settings, statuses)}"
+            if (statuses[mode] != AccessStatus.READY) {
+                val hint = if (mode == ShellMode.ROOT) {
+                    " Root can be verified in the Environment settings."
+                } else {
+                    ""
+                }
+                return "Environment \"${environmentName(mode)}\" is not available. ${availableText(settings, statuses)}$hint"
             }
             return null
+        }
+
+        /**
+         * Device-access note for the model. Like the spec, it only names environments that are
+         * ready and allowed: an unverified root default is just "the configured default", and
+         * no other environment's note mentions root before it is verified either.
+         */
+        fun promptNote(settings: ToolSettings, statuses: Map<ShellMode, AccessStatus>, workspacePath: String): String {
+            val available = availableEnvironments(settings, statuses)
+            if (available.isEmpty()) return "$NAME has no shell environment available right now; calls will be rejected."
+            val default = settings.access.shell
+            if (default !in available) {
+                return "$NAME's configured default environment is currently unavailable, so pass environment explicitly. " +
+                    "Available environments: ${available.joinToString { environmentName(it) }}."
+            }
+            val note = defaultNote(default, workspacePath, rootAvailable = ShellMode.ROOT in available)
+            val others = available.filter { it != default }
+            return if (others.isEmpty()) {
+                note
+            } else {
+                note + " Other available environments: ${others.joinToString { environmentName(it) }} " +
+                    "(pass environment to $NAME to use one; each call there starts a fresh one-shot shell" +
+                    if (ShellMode.LINUX in others) ", except linux, whose calls share the persistent session described for it" else "" +
+                    ")."
+            }
+        }
+
+        private fun defaultNote(mode: ShellMode, workspacePath: String, rootAvailable: Boolean): String = when (mode) {
+            ShellMode.SANDBOX -> "$NAME runs /system/bin/sh (toybox) inside this app's own sandbox" +
+                (if (rootAvailable) ", without root" else "") + ". " +
+                "The working directory is the app workspace $workspacePath; other apps' data and most of shared storage are not reachable."
+            ShellMode.LINUX -> "$NAME runs /bin/sh in an Alpine Linux userland (proot, " +
+                (if (rootAvailable) "fake root, " else "") + "aarch64, musl) inside this app. " +
+                "The working directory /workspace is the app workspace. Calls share one persistent shell session per chat: cd, export, variables and shell functions persist between calls. " +
+                "There is no job control (&, jobs, fg) and commands that read stdin get EOF. " +
+                "A command that does not finish within timeout_seconds kills the session and resets its state; pass background=true or stateless=true to run a fresh one-shot shell instead, without touching the session. " +
+                "Install packages with apk add (for example apk add git python3 nodejs curl ffmpeg), they persist between calls. " +
+                "No systemd, no docker; syscall-heavy tools run a few times slower than native."
+            ShellMode.TERMUX -> "$NAME runs bash inside Termux as the Termux user, starting in its home directory. " +
+                "Termux packages are available and more can be installed with pkg install -y." +
+                if (rootAvailable) " No root." else ""
+            ShellMode.SHIZUKU -> "$NAME runs sh through Shizuku with adb shell privileges: pm, am, cmd, settings, dumpsys, input and similar tools work" +
+                if (rootAvailable) ", but there is no root." else "."
+            ShellMode.ROOT -> "$NAME runs as root (uid 0) through su. Everything on the device is reachable, so double check destructive commands."
         }
 
         /**
@@ -212,28 +221,17 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
             val available = availableEnvironments(settings, statuses)
             val names = available.map(::environmentName)
             val default = settings.access.shell.takeIf { it in available }
-            // An unverified configured root default still runs when environment is omitted
-            // (see rejection), but root is only named once verified, so it stays unnamed here.
-            val unnamedDefaultUsable = default == null && settings.access.shell == ShellMode.ROOT &&
-                effectivePermission(ShellMode.ROOT, settings) != ToolPermission.OFF
             val linuxAvailable = ShellMode.LINUX in available
             val description = buildString {
                 append("Runs a shell command on the user's phone and returns its exit code, stdout and stderr. ")
                 if (names.isEmpty()) {
-                    if (unnamedDefaultUsable) {
-                        append("Omit environment to use the configured default. ")
-                    } else {
-                        append("No shell environment is currently available, so calls will be rejected. ")
-                    }
+                    append("No shell environment is currently available, so calls will be rejected. ")
                 } else {
                     append("Available environments: ${names.joinToString()}. ")
-                    when {
-                        default != null ->
-                            append("The default environment is ${environmentName(default)}; pass environment to choose another, or omit it to use the default. ")
-                        unnamedDefaultUsable ->
-                            append("Omit environment to use the configured default, or pass environment to choose another. ")
-                        else ->
-                            append("The configured default environment is currently unavailable, so pass environment explicitly. ")
+                    if (default != null) {
+                        append("The default environment is ${environmentName(default)}; pass environment to choose another, or omit it to use the default. ")
+                    } else {
+                        append("The configured default environment is currently unavailable, so pass environment explicitly. ")
                     }
                 }
                 if (linuxAvailable) {
@@ -281,15 +279,11 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
 
         private fun availableText(settings: ToolSettings, statuses: Map<ShellMode, AccessStatus>): String {
             val available = availableEnvironments(settings, statuses)
-            val base = if (available.isEmpty()) {
+            return if (available.isEmpty()) {
                 "No shell environment is currently available."
             } else {
                 "Available environments: ${available.joinToString { environmentName(it) }}."
             }
-            // The unverified configured root default is usable but never named (see rejection).
-            val unnamedDefault = ShellMode.ROOT !in available && settings.access.shell == ShellMode.ROOT &&
-                effectivePermission(ShellMode.ROOT, settings) != ToolPermission.OFF
-            return if (unnamedDefault) "$base Omit environment to use the configured default." else base
         }
     }
 }
