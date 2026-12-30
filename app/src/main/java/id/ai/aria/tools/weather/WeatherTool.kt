@@ -1,6 +1,7 @@
 package id.ai.aria.tools.weather
 
 import id.ai.aria.data.settings.ToolSettings
+import id.ai.aria.data.settings.WeatherSettings
 import id.ai.aria.llm.ToolSpec
 import id.ai.aria.net.HttpClientProvider
 import id.ai.aria.net.fetchText
@@ -20,8 +21,8 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 
-class WeatherTool(private val httpClients: HttpClientProvider) : Tool {
-    private val json = Json { ignoreUnknownKeys = true }
+class WeatherTool(httpClients: HttpClientProvider) : Tool {
+    private val api = WeatherApi(httpClients)
 
     override val spec = ToolSpec(
         name = NAME,
@@ -35,13 +36,28 @@ class WeatherTool(private val httpClients: HttpClientProvider) : Tool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
         val query = arguments.requireString("location")
         val days = (arguments.optionalInt("days") ?: DEFAULT_DAYS).coerceIn(1, MAX_DAYS)
-        val place = geocode(query, settings) ?: return ToolOutcome.error("Could not find a place called \"$query\"")
-        val forecast = forecast(place, days, settings)
+        val place = api.geocode(query, settings.weather)
+            ?: return ToolOutcome.error("Could not find a place called \"$query\"")
+        val forecast = api.forecast(place, days, settings.weather)
         return ToolOutcome(WeatherReport.format(place, forecast))
     }
 
-    private suspend fun geocode(query: String, settings: ToolSettings): Place? {
-        val url = endpoint(settings.weather.geocodingUrl).newBuilder()
+    companion object {
+        const val NAME = "get_weather"
+        private const val DEFAULT_DAYS = 3
+        private const val MAX_DAYS = 7
+    }
+}
+
+/**
+ * The geocoding + forecast calls behind [WeatherTool], shared with the Layanan menu's
+ * weather test so the probe exercises exactly the endpoints the tool would use.
+ */
+internal class WeatherApi(private val httpClients: HttpClientProvider) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    suspend fun geocode(query: String, weather: WeatherSettings): Place? {
+        val url = endpoint(weather.geocodingUrl).newBuilder()
             .addQueryParameter("name", query)
             .addQueryParameter("count", "1")
             .addQueryParameter("language", "en")
@@ -51,8 +67,8 @@ class WeatherTool(private val httpClients: HttpClientProvider) : Tool {
         return json.decodeFromString(GeocodingResponse.serializer(), body).results.firstOrNull()
     }
 
-    private suspend fun forecast(place: Place, days: Int, settings: ToolSettings): ForecastResponse {
-        val url = endpoint(settings.weather.forecastUrl).newBuilder()
+    suspend fun forecast(place: Place, days: Int, weather: WeatherSettings): ForecastResponse {
+        val url = endpoint(weather.forecastUrl).newBuilder()
             .addQueryParameter("latitude", place.latitude.toString())
             .addQueryParameter("longitude", place.longitude.toString())
             .addQueryParameter("current", "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m")
@@ -67,12 +83,6 @@ class WeatherTool(private val httpClients: HttpClientProvider) : Tool {
 
     private fun endpoint(raw: String): HttpUrl =
         raw.trim().toHttpUrlOrNull() ?: throw ToolArgumentException("Invalid address in weather settings: \"$raw\"")
-
-    companion object {
-        const val NAME = "get_weather"
-        private const val DEFAULT_DAYS = 3
-        private const val MAX_DAYS = 7
-    }
 }
 
 @Serializable
