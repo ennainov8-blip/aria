@@ -63,7 +63,7 @@ class ReadWebpageTool(private val fetcher: PageFetcher) : Tool {
         val url = raw.toHttpUrlOrNull() ?: throw ToolArgumentException("Not an http(s) address: \"$raw\"")
         val offset = (arguments.optionalInt("offset") ?: 0).coerceAtLeast(0)
         val page = fetcher.fetch(url, settings)
-        if (page.text.isBlank()) return ToolOutcome.error("The page has no text (it may be rendered by scripts)")
+        if (page.text.isBlank()) return ToolOutcome.error("The page returned no readable text (it may be rendered by scripts); try a different source")
         if (offset >= page.text.length) return ToolOutcome.error("Offset $offset is past the end of the page (${page.text.length} characters)")
         val end = minOf(offset + MAX_TEXT_CHARS, page.text.length)
         val tail = if (end < page.text.length) "\n\n…[truncated at ${end} of ${page.text.length} characters, continue with offset=$end]" else ""

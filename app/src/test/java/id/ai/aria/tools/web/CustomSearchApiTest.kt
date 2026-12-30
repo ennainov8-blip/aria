@@ -8,8 +8,10 @@ import id.ai.aria.data.settings.NetworkSettings
 import id.ai.aria.data.settings.SearchBackend
 import id.ai.aria.data.settings.SearchMethod
 import id.ai.aria.data.settings.SearchPresets
+import id.ai.aria.data.settings.SearchProvider
 import id.ai.aria.data.settings.SearchSettings
 import id.ai.aria.data.settings.ToolSettings
+import id.ai.aria.data.settings.WebServiceSettings
 import id.ai.aria.net.HttpClientProvider
 import id.ai.aria.tools.ToolArgumentException
 import kotlinx.coroutines.flow.flowOf
@@ -155,22 +157,21 @@ class CustomSearchApiTest {
 
     @Test
     fun `a failed extract does not change the stored settings`() = runTest {
+        // Provider extract and the Jina fallback both fail.
+        server.enqueue(MockResponse.Builder().code(500).body("extract down").build())
         server.enqueue(MockResponse.Builder().code(500).body("reader down").build())
         val clients = HttpClientProvider(flowOf(NetworkSettings()), TestScope())
         val settings = ToolSettings(
-            search = SearchSettings(
-                backend = SearchBackend.CUSTOM,
-                custom = CustomSearch(
-                    url = server.url("/search").toString() + "?q={query}",
-                    method = SearchMethod.GET,
-                    apiKey = "shared-key",
-                ),
+            web = WebServiceSettings(
+                provider = SearchProvider.YOU,
+                baseUrl = server.url("/").toString(),
+                apiKey = "shared-key",
             ),
-            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
         )
         val stored = settings.copy()
 
-        val extract = runCatching { PageFetcher(clients).fetch("https://hit.example".toHttpUrl(), settings) }
+        val fetcher = PageFetcher(clients, jinaReaderUrl = server.url("/r/").toString() + "{url}")
+        val extract = runCatching { fetcher.fetch("https://hit.example".toHttpUrl(), settings) }
 
         assertTrue(extract.isFailure)
         assertEquals(stored, settings)

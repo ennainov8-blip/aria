@@ -1,22 +1,25 @@
 package id.ai.aria.tools.web
 
-import id.ai.aria.data.settings.CustomSearch
-import id.ai.aria.data.settings.FetchBackend
-import id.ai.aria.data.settings.FetchSettings
 import id.ai.aria.data.settings.NetworkSettings
-import id.ai.aria.data.settings.SearchBackend
-import id.ai.aria.data.settings.SearchSettings
+import id.ai.aria.data.settings.SearchProvider
 import id.ai.aria.data.settings.ToolSettings
+import id.ai.aria.data.settings.WebServiceSettings
 import id.ai.aria.net.HttpClientProvider
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -28,147 +31,188 @@ class PageFetcherTest {
     @Before
     fun setUp() {
         server.start()
-        fetcher = PageFetcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
+        fetcher = PageFetcher(
+            HttpClientProvider(flowOf(NetworkSettings()), TestScope()),
+            jinaReaderUrl = server.url("/r/").toString() + "{url}",
+        )
     }
 
     @After
     fun tearDown() = server.close()
 
-    private fun respond(body: String) = server.enqueue(MockResponse.Builder().body(body).build())
+    private fun respond(body: String, code: Int = 200) =
+        server.enqueue(MockResponse.Builder().code(code).body(body).build())
+
+    private fun settings(
+        provider: SearchProvider,
+        apiKey: String = "extract-key",
+        jinaApiKey: String = "",
+    ) = ToolSettings(
+        web = WebServiceSettings(
+            provider = provider,
+            baseUrl = server.url("/").toString(),
+            apiKey = apiKey,
+            jinaApiKey = jinaApiKey,
+        ),
+    )
 
     @Test
-    fun `custom reader gets the page address in place of the placeholder with the key as bearer`() = runTest {
-        respond("# Post\n\nHello")
-        val settings = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}", customApiKey = " k1 ")
+    fun `you extract posts the url with the key header and reads full page markdown`() = runTest {
+        respond("""{"contents": {"full_page": {"markdown": "# Post\n\nHello from You"}}}""")
 
-        val result = fetcher.fetch(page, settings)
+        val result = fetcher.fetch(page, settings(SearchProvider.YOU))
 
         val request = server.takeRequest()
-        assertEquals("/read/https://example.com/post?id=1", request.target)
-        assertEquals("Bearer k1", request.headers["Authorization"])
-        assertEquals(FetchedPage(null, "# Post\n\nHello"), result)
+        assertEquals("POST", request.method)
+        assertEquals("/v1/extract", request.url.encodedPath)
+        assertEquals("extract-key", request.headers["X-API-Key"])
+        val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals(page.toString(), body.getValue("url").jsonPrimitive.content)
+        assertEquals(FetchedPage(null, "# Post\n\nHello from You"), result)
     }
 
     @Test
-    fun `reader without placeholder gets the address appended and no auth when key is blank`() = runTest {
-        respond("text")
-        fetcher.fetch(page, FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/r/").toString()))
+    fun `exa extract posts urls with text and reads the first result text`() = runTest {
+        respond(
+            """{"results": [{"title": "Post", "url": "$page", "text": "Hello from Exa"}],
+                "statuses": [{"id": "$page", "status": "success"}]}""",
+        )
+
+        val result = fetcher.fetch(page, settings(SearchProvider.EXA))
 
         val request = server.takeRequest()
-        assertEquals("/r/https://example.com/post?id=1", request.target)
+        assertEquals("POST", request.method)
+        assertEquals("/contents", request.url.encodedPath)
+        assertEquals("extract-key", request.headers["x-api-key"])
+        val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals(page.toString(), body.getValue("urls").jsonArray[0].jsonPrimitive.content)
+        assertTrue(body.getValue("text").jsonPrimitive.content.toBoolean())
+        assertEquals("Hello from Exa", result.text)
+    }
+
+    @Test
+    fun `tavily extract posts urls as markdown with bearer and reads raw content`() = runTest {
+        respond("""{"results": [{"url": "$page", "raw_content": "Hello from Tavily"}], "failed_results": []}""")
+
+        val result = fetcher.fetch(page, settings(SearchProvider.TAVILY))
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/extract", request.url.encodedPath)
+        assertEquals("Bearer extract-key", request.headers["Authorization"])
+        val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals(page.toString(), body.getValue("urls").jsonArray[0].jsonPrimitive.content)
+        assertEquals("markdown", body.getValue("format").jsonPrimitive.content)
+        assertEquals("Hello from Tavily", result.text)
+    }
+
+    @Test
+    fun `extract refused with 403 falls back to jina`() = runTest {
+        respond("key is search-only", code = 403)
+        respond("# Post\n\nHello from Jina")
+
+        val result = fetcher.fetch(page, settings(SearchProvider.YOU))
+
+        assertEquals("/v1/extract", server.takeRequest().url.encodedPath)
+        assertEquals("/r/$page", server.takeRequest().target)
+        assertEquals(FetchedPage(null, "# Post\n\nHello from Jina"), result)
+    }
+
+    @Test
+    fun `empty extract contents fall back to jina`() = runTest {
+        respond("""{"contents": {"full_page": {"markdown": null}}}""")
+        respond("Hello from Jina")
+
+        val result = fetcher.fetch(page, settings(SearchProvider.YOU))
+
+        server.takeRequest()
+        assertEquals("/r/$page", server.takeRequest().target)
+        assertEquals("Hello from Jina", result.text)
+    }
+
+    @Test
+    fun `exa error status falls back to jina even when text is present`() = runTest {
+        respond(
+            """{"results": [{"url": "$page", "text": "partial"}],
+                "statuses": [{"id": "$page", "status": "error", "error": {"tag": "CRAWL_NOT_FOUND"}}]}""",
+        )
+        respond("Hello from Jina")
+
+        val result = fetcher.fetch(page, settings(SearchProvider.EXA))
+
+        server.takeRequest()
+        assertEquals("/r/$page", server.takeRequest().target)
+        assertEquals("Hello from Jina", result.text)
+    }
+
+    @Test
+    fun `tavily failed result falls back to jina`() = runTest {
+        respond("""{"results": [], "failed_results": [{"url": "$page", "error": "could not extract"}]}""")
+        respond("Hello from Jina")
+
+        val result = fetcher.fetch(page, settings(SearchProvider.TAVILY))
+
+        server.takeRequest()
+        assertEquals("/r/$page", server.takeRequest().target)
+        assertEquals("Hello from Jina", result.text)
+    }
+
+    @Test
+    fun `provider without extract goes straight to jina without auth when jina key is blank`() = runTest {
+        respond("Hello from Jina")
+
+        val result = fetcher.fetch(page, settings(SearchProvider.BRAVE))
+
+        val request = server.takeRequest()
+        assertEquals("/r/$page", request.target)
         assertNull(request.headers["Authorization"])
+        assertEquals(1, server.requestCount)
+        assertEquals("Hello from Jina", result.text)
     }
 
     @Test
-    fun `a custom provider shared with search lends its key to the reader when the reader key is blank`() = runTest {
-        respond("# Post\n\nHello")
-        val settings = ToolSettings(
-            search = SearchSettings(
-                backend = SearchBackend.CUSTOM,
-                custom = CustomSearch(url = server.url("/search").toString(), apiKey = "shared-key"),
-            ),
-            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
-        )
+    fun `extract provider without a key goes straight to jina`() = runTest {
+        respond("Hello from Jina")
 
-        val result = fetcher.fetch(page, settings)
+        fetcher.fetch(page, settings(SearchProvider.YOU, apiKey = " "))
 
-        assertEquals("Bearer shared-key", server.takeRequest().headers["Authorization"])
-        assertEquals(FetchedPage(null, "# Post\n\nHello"), result)
+        assertEquals("/r/$page", server.takeRequest().target)
+        assertEquals(1, server.requestCount)
     }
 
     @Test
-    fun `separate custom keys keep working exactly as before`() = runTest {
-        respond("text")
-        val settings = ToolSettings(
-            search = SearchSettings(
-                backend = SearchBackend.CUSTOM,
-                custom = CustomSearch(url = server.url("/search").toString(), apiKey = "search-key"),
-            ),
-            fetch = FetchSettings(
-                FetchBackend.CUSTOM,
-                customUrl = server.url("/read/").toString() + "{url}",
-                customApiKey = "reader-key",
-            ),
-        )
+    fun `jina key is sent as bearer`() = runTest {
+        respond("Hello from Jina")
 
-        fetcher.fetch(page, settings)
+        fetcher.fetch(page, settings(SearchProvider.HTML, apiKey = "", jinaApiKey = " jina-key "))
 
-        assertEquals("Bearer reader-key", server.takeRequest().headers["Authorization"])
+        assertEquals("Bearer jina-key", server.takeRequest().headers["Authorization"])
     }
 
     @Test
-    fun `a custom search key is not lent to a reader on a different origin`() = runTest {
-        respond("text")
-        val settings = ToolSettings(
-            search = SearchSettings(
-                backend = SearchBackend.CUSTOM,
-                custom = CustomSearch(url = "https://search.example.com/search", apiKey = "search-key"),
-            ),
-            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
-        )
-
-        fetcher.fetch(page, settings)
-
-        assertNull(server.takeRequest().headers["Authorization"])
-    }
-
-    @Test
-    fun `a non-custom search key is not lent to the reader`() = runTest {
-        respond("text")
-        val settings = ToolSettings(
-            search = SearchSettings(backend = SearchBackend.BRAVE_API, apiKey = "brave-key"),
-            fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
-        )
-
-        fetcher.fetch(page, settings)
-
-        assertNull(server.takeRequest().headers["Authorization"])
-    }
-
-    @Test
-    fun `a placeholder in the reader host or port does not borrow the search key`() {
-        for ((searchUrl, readerUrl) in listOf(
-            "https://x.example.com/search" to "https://{query}.example.com/read/{url}",
-            "https://x.example.com:143/search" to "https://x.example.com:{count}43/read/{url}",
-        )) {
-            val settings = ToolSettings(
-                search = SearchSettings(
-                    backend = SearchBackend.CUSTOM,
-                    custom = CustomSearch(url = searchUrl, apiKey = "search-key"),
-                ),
-                fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = readerUrl),
-            )
-
-            assertEquals(readerUrl, "", UnifiedWebProvider.fetchSettings(settings).customApiKey)
-        }
-    }
-
-    @Test
-    fun `a different scheme or port does not borrow the search key`() = runTest {
-        val host = server.url("/").host
-        val port = server.url("/").port
-        for (searchUrl in listOf("https://$host:$port/search", "http://$host:${port + 1}/search")) {
-            respond("text")
-            val settings = ToolSettings(
-                search = SearchSettings(
-                    backend = SearchBackend.CUSTOM,
-                    custom = CustomSearch(url = searchUrl, apiKey = "search-key"),
-                ),
-                fetch = FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/read/").toString() + "{url}"),
-            )
-
-            fetcher.fetch(page, settings)
-
-            assertNull(searchUrl, server.takeRequest().headers["Authorization"])
-        }
-    }
-
-    @Test
-    fun `html answers are converted to text with the title`() = runTest {
+    fun `html from jina is converted to text with the title`() = runTest {
         respond("<!DOCTYPE html><html><head><title>Hi</title></head><body><p>One</p><p>Two</p></body></html>")
-        val result = fetcher.fetch(page, FetchSettings(FetchBackend.CUSTOM, customUrl = server.url("/").toString()))
+
+        val result = fetcher.fetch(page, settings(SearchProvider.BRAVE))
 
         assertEquals("Hi", result.title)
         assertEquals("One\nTwo", result.text)
+    }
+
+    @Test
+    fun `both extract and jina failing names both routes without leaking keys`() = runTest {
+        respond("forbidden", code = 403)
+        respond("reader down", code = 500)
+
+        val outcome = runCatching {
+            fetcher.fetch(page, settings(SearchProvider.YOU, jinaApiKey = "jina-key"))
+        }
+
+        val message = outcome.exceptionOrNull()?.message.orEmpty()
+        assertTrue(message, outcome.isFailure)
+        assertTrue(message, "extract" in message && "403" in message)
+        assertTrue(message, "Jina" in message && "500" in message)
+        assertFalse(message, "extract-key" in message)
+        assertFalse(message, "jina-key" in message)
     }
 }
