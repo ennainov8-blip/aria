@@ -49,7 +49,11 @@ class WebSearcher(private val httpClients: HttpClientProvider, private val local
                             "for its search endpoint; check the instance settings or pick another provider in the Layanan menu",
                     )
                 }
-                throw e
+                // Never forward the provider body: it can echo the API key back to the model.
+                throw ToolArgumentException(
+                    "The search provider refused the search (HTTP ${e.code}). " +
+                        "Check the provider and its API key in the Layanan menu in settings",
+                )
             }
             ProviderSearchApi.hits(web.provider, json.parseToJsonElement(body))
         }

@@ -33,6 +33,7 @@ data class ToolSettings(
             if (legacyDisabled.isEmpty()) this else copy(legacyDisabled = emptySet(), permissions = legacyDisabled.associateWith { ToolPermission.OFF } + permissions)
         val migrated = withPermissions.copy(permissions = withPermissions.permissions.withReadPathMigrated())
         return migrated.copy(
+            weather = migrated.weather.withDefaultsIfBlank(),
             phoneUse = migrated.phoneUse.withCurrentPanelDefaults(),
             permissions = migrated.permissions.withModeOffCleared(modeOffMigrated),
             modeOffMigrated = true,
@@ -89,6 +90,16 @@ data class WeatherSettings(
     val forecastUrl: String = DEFAULT_FORECAST_URL,
     val geocodingUrl: String = DEFAULT_GEOCODING_URL,
 ) {
+    /**
+     * Older builds could store blank weather addresses, which the Layanan test masked by
+     * trimming the draft to the defaults while `get_weather` failed on them. Heal on every
+     * decode via [ToolSettings.migrated]; a filled custom address is kept untouched.
+     */
+    fun withDefaultsIfBlank(): WeatherSettings = copy(
+        forecastUrl = forecastUrl.ifBlank { DEFAULT_FORECAST_URL },
+        geocodingUrl = geocodingUrl.ifBlank { DEFAULT_GEOCODING_URL },
+    )
+
     companion object {
         const val DEFAULT_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
         const val DEFAULT_GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"

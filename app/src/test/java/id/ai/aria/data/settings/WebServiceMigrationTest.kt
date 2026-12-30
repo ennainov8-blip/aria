@@ -225,6 +225,31 @@ class WebServiceMigrationTest {
     }
 
     @Test
+    fun `blank stored weather addresses heal to the open meteo defaults on every decode`() {
+        val migrated = ToolSettings(
+            weather = WeatherSettings(forecastUrl = "", geocodingUrl = "  "),
+            modeOffMigrated = true,
+            webServiceMigrated = true,
+        ).migrated()
+
+        assertEquals(WeatherSettings.DEFAULT_FORECAST_URL, migrated.weather.forecastUrl)
+        assertEquals(WeatherSettings.DEFAULT_GEOCODING_URL, migrated.weather.geocodingUrl)
+        assertEquals(migrated, migrated.migrated())
+    }
+
+    @Test
+    fun `custom weather addresses survive migration untouched`() {
+        val weather = WeatherSettings(
+            forecastUrl = "https://weather.example.com/forecast",
+            geocodingUrl = "https://geo.example.com/search",
+        )
+
+        val migrated = ToolSettings(weather = weather).migrated()
+
+        assertEquals(weather, migrated.weather)
+    }
+
+    @Test
     fun `effective base url prefers a filled base url over the provider default`() {
         val settings = WebServiceSettings(provider = SearchProvider.EXA, baseUrl = "https://proxy.example.com/exa")
 

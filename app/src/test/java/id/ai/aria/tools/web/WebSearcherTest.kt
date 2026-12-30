@@ -173,6 +173,20 @@ class WebSearcherTest {
     }
 
     @Test
+    fun `a provider error never echoes the response body or the key`() = runTest {
+        server.enqueue(MockResponse.Builder().code(401).body("""{"error":"bad key secret"}""").build())
+
+        val failure = runCatching {
+            searcher().search("query", 3, settings(web(SearchProvider.EXA)))
+        }.exceptionOrNull()
+
+        assertTrue(failure is ToolArgumentException)
+        assertTrue(failure?.message.orEmpty().contains("401"))
+        assertTrue(failure?.message.orEmpty().contains("Layanan"))
+        assertFalse(failure?.message.orEmpty().contains("secret"))
+    }
+
+    @Test
     fun `a provider that needs a key refuses without one and never calls the network`() = runTest {
         for (provider in listOf(SearchProvider.YOU, SearchProvider.EXA, SearchProvider.TAVILY, SearchProvider.BRAVE)) {
             val failure = runCatching {
