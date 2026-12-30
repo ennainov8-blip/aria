@@ -104,50 +104,34 @@ class CustomSearchApiTest {
         assertTrue(failure?.message.orEmpty().contains("error, code"))
     }
 
+    // Search execution reads settings.web now; UnifiedWebProvider still serves the page
+    // reader and the old settings screen until they move, so its key lending stays tested
+    // directly rather than through the removed legacy search path.
     @Test
-    fun `the searcher sends the custom request and reads the answer`() = runTest {
-        server.enqueue(MockResponse.Builder().body("""{"results": [{"title": "Hit", "url": "https://hit.example", "highlights": ["found it"]}]}""").build())
-        val searcher = WebSearcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
-        val settings = SearchSettings(backend = SearchBackend.CUSTOM, custom = exa.copy(url = server.url("/search").toString()))
-
-        val hits = searcher.search("exa query", 3, settings)
-
-        val recorded = server.takeRequest()
-        assertEquals("POST", recorded.method)
-        assertEquals("secret", recorded.headers["x-api-key"])
-        assertTrue(recorded.body?.utf8().orEmpty().contains("exa query"))
-        assertEquals(listOf(SearchHit("Hit", "https://hit.example", "found it")), hits)
-    }
-
-    @Test
-    fun `a custom provider shared with the reader lends its key to search when the search key is blank`() = runTest {
-        server.enqueue(MockResponse.Builder().body("""{"results": [{"title": "Hit", "url": "https://hit.example"}]}""").build())
-        val searcher = WebSearcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
+    fun `a custom provider shared with the reader lends its key to the side that is blank`() {
         val settings = ToolSettings(
             search = SearchSettings(
                 backend = SearchBackend.CUSTOM,
-                custom = CustomSearch(
-                    url = server.url("/search").toString() + "?q={query}",
-                    method = SearchMethod.GET,
-                    headers = listOf(HeaderEntry("Authorization", "Bearer {key}")),
-                ),
+                custom = CustomSearch(url = "https://api.example.com/search?q={query}", method = SearchMethod.GET),
             ),
             fetch = FetchSettings(
                 FetchBackend.CUSTOM,
-                customUrl = server.url("/read/").toString() + "{url}",
+                customUrl = "https://api.example.com/read/{url}",
                 customApiKey = "shared-key",
             ),
         )
 
-        val hits = searcher.search("query", 3, settings)
+        assertEquals("shared-key", UnifiedWebProvider.searchSettings(settings).custom.apiKey)
 
-        assertEquals("Bearer shared-key", server.takeRequest().headers["Authorization"])
-        assertEquals(listOf(SearchHit("Hit", "https://hit.example")), hits)
+        val keyOnSearchSide = settings.copy(
+            search = settings.search.copy(custom = settings.search.custom.copy(apiKey = "search-key")),
+            fetch = settings.fetch.copy(customApiKey = ""),
+        )
+        assertEquals("search-key", UnifiedWebProvider.fetchSettings(keyOnSearchSide).customApiKey)
     }
 
     @Test
-    fun `a placeholder in the search host does not borrow the reader key`() = runTest {
-        val searcher = WebSearcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
+    fun `a placeholder in the search host does not borrow the reader key`() {
         val settings = ToolSettings(
             search = SearchSettings(
                 backend = SearchBackend.CUSTOM,
@@ -164,20 +148,14 @@ class CustomSearchApiTest {
             ),
         )
 
-        // No key is lent across the placeholder host, so search refuses for lack of its
-        // own key instead of sending the reader key to a query-chosen host.
-        val failure = runCatching { searcher.search("attacker", 3, settings) }.exceptionOrNull()
-
-        assertTrue(failure is ToolArgumentException)
-        assertEquals(0, server.requestCount)
+        // No key is lent across the placeholder host, where the filled template could
+        // point at a host the key was never configured for.
+        assertEquals("", UnifiedWebProvider.searchSettings(settings).custom.apiKey)
     }
 
     @Test
-    fun `a failed extract does not change search results or the stored settings`() = runTest {
-        val body = """{"results": [{"title": "Hit", "url": "https://hit.example"}]}"""
-        server.enqueue(MockResponse.Builder().body(body).build())
+    fun `a failed extract does not change the stored settings`() = runTest {
         server.enqueue(MockResponse.Builder().code(500).body("reader down").build())
-        server.enqueue(MockResponse.Builder().body(body).build())
         val clients = HttpClientProvider(flowOf(NetworkSettings()), TestScope())
         val settings = ToolSettings(
             search = SearchSettings(
@@ -192,12 +170,9 @@ class CustomSearchApiTest {
         )
         val stored = settings.copy()
 
-        val before = WebSearcher(clients).search("query", 3, settings)
         val extract = runCatching { PageFetcher(clients).fetch("https://hit.example".toHttpUrl(), settings) }
-        val after = WebSearcher(clients).search("query", 3, settings)
 
         assertTrue(extract.isFailure)
-        assertEquals(before, after)
         assertEquals(stored, settings)
     }
 
