@@ -213,6 +213,33 @@ class WebSearcherTest {
     }
 
     @Test
+    fun `explicit null fields fall back instead of reading as the text null`() = runTest {
+        enqueue(
+            """{"results": {"web": [
+                {"title": null, "url": "https://one.example", "description": null, "snippets": [null, "real snippet"]},
+                {"title": "Two", "url": "https://two.example", "description": null, "snippets": null}
+            ]}}""",
+        )
+        enqueue(
+            """{"results": [
+                {"title": null, "url": "https://exa.example", "highlights": [null], "text": "fallback text"}
+            ]}""",
+        )
+
+        val youHits = searcher().search("query", 5, settings(web(SearchProvider.YOU)))
+        val exaHits = searcher().search("query", 5, settings(web(SearchProvider.EXA)))
+
+        assertEquals(
+            listOf(
+                SearchHit("https://one.example", "https://one.example", "real snippet"),
+                SearchHit("Two", "https://two.example", ""),
+            ),
+            youHits,
+        )
+        assertEquals(listOf(SearchHit("https://exa.example", "https://exa.example", "fallback text")), exaHits)
+    }
+
+    @Test
     fun `snippets are cut to 600 characters`() = runTest {
         enqueue("""{"results": [{"title": "One", "url": "https://one.example", "content": "${"x".repeat(700)}"}]}""")
 

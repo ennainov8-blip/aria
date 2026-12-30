@@ -236,11 +236,18 @@ internal object ProviderSearchApi {
             .build()
     }
 
-    private fun JsonObject.text(key: String): String =
-        (this[key] as? JsonPrimitive)?.content.orEmpty()
+    // JsonNull is a JsonPrimitive whose content is "null"; only string primitives are text.
+    private fun JsonElement?.stringText(): String =
+        (this as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+
+    private fun JsonObject.text(key: String): String = this[key].stringText()
 
     private fun JsonObject.joined(key: String): String =
-        (this[key] as? JsonArray)?.joinToString(SNIPPET_JOINER) { (it as? JsonPrimitive)?.content.orEmpty() }.orEmpty()
+        (this[key] as? JsonArray)
+            ?.map { it.stringText() }
+            ?.filter { it.isNotBlank() }
+            ?.joinToString(SNIPPET_JOINER)
+            .orEmpty()
 
     private const val MAX_SNIPPET_CHARS = 600
     private const val SNIPPET_JOINER = " … "
