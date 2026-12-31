@@ -250,6 +250,54 @@ class WebServiceMigrationTest {
     }
 
     @Test
+    fun `stored base url carrying the endpoint path heals on every decode`() {
+        val cases = mapOf(
+            SearchProvider.YOU to ("https://ydc-index.io/v1/search" to "https://ydc-index.io"),
+            SearchProvider.EXA to ("https://api.exa.ai/search" to "https://api.exa.ai"),
+            SearchProvider.TAVILY to ("https://api.tavily.com/search/" to "https://api.tavily.com"),
+            SearchProvider.BRAVE to ("https://api.search.brave.com/res/v1/web/search" to "https://api.search.brave.com/res/v1"),
+            SearchProvider.SEARXNG to ("https://searx.example.com/search" to "https://searx.example.com"),
+        )
+        for ((provider, urls) in cases) {
+            val migrated = ToolSettings(
+                web = WebServiceSettings(provider = provider, baseUrl = urls.first),
+                webServiceMigrated = true,
+            ).migrated()
+
+            assertEquals(provider.name, urls.second, migrated.web.baseUrl)
+            assertEquals(provider.name, migrated, migrated.migrated())
+        }
+    }
+
+    @Test
+    fun `legacy searxng address carrying the search endpoint migrates trimmed`() {
+        val migrated = ToolSettings(
+            search = SearchSettings(backend = SearchBackend.SEARXNG, searxngUrl = "https://searx.example.com/searxng/search"),
+        ).migrated()
+
+        assertEquals("https://searx.example.com/searxng", migrated.web.baseUrl)
+    }
+
+    @Test
+    fun `legitimate base url paths survive healing untouched`() {
+        val cases = mapOf(
+            SearchProvider.YOU to "https://proxy.example.com/you",
+            SearchProvider.EXA to "https://proxy.example.com/exa",
+            SearchProvider.TAVILY to "https://proxy.example.com/tavily",
+            SearchProvider.BRAVE to "https://api.search.brave.com/res/v1",
+            SearchProvider.SEARXNG to "https://example.com/searxng",
+        )
+        for ((provider, url) in cases) {
+            val migrated = ToolSettings(
+                web = WebServiceSettings(provider = provider, baseUrl = url),
+                webServiceMigrated = true,
+            ).migrated()
+
+            assertEquals(provider.name, url, migrated.web.baseUrl)
+        }
+    }
+
+    @Test
     fun `effective base url prefers a filled base url over the provider default`() {
         val settings = WebServiceSettings(provider = SearchProvider.EXA, baseUrl = "https://proxy.example.com/exa")
 

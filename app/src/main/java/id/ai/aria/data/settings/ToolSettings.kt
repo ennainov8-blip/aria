@@ -37,7 +37,7 @@ data class ToolSettings(
             phoneUse = migrated.phoneUse.withCurrentPanelDefaults(),
             permissions = migrated.permissions.withModeOffCleared(modeOffMigrated),
             modeOffMigrated = true,
-            web = if (webServiceMigrated) web else migratedWebService(),
+            web = (if (webServiceMigrated) web else migratedWebService()).withEndpointPathTrimmed(),
             webServiceMigrated = true,
         )
     }
@@ -202,6 +202,29 @@ data class WebServiceSettings(
             SearchProvider.YOU, SearchProvider.EXA, SearchProvider.TAVILY -> true
             SearchProvider.BRAVE, SearchProvider.SEARXNG, SearchProvider.HTML -> false
         }
+
+    /**
+     * Heals a stored [baseUrl] that still carries the endpoint path the search/extract
+     * code appends itself (e.g. a legacy custom endpoint `https://ydc-index.io/v1/search`
+     * copied or migrated whole), which would otherwise double the path and fail. Runs on
+     * every decode via [ToolSettings.migrated], like the blank-weather healing. Only the
+     * exact endpoint suffix for this provider is cut; any other path (a proxy prefix, a
+     * SearXNG instance under a subpath, Brave's `/res/v1`) is kept untouched.
+     */
+    fun withEndpointPathTrimmed(): WebServiceSettings {
+        val suffixes = when (provider) {
+            SearchProvider.YOU -> listOf("/v1/search", "/v1/extract")
+            SearchProvider.EXA -> listOf("/search", "/contents")
+            SearchProvider.TAVILY -> listOf("/search", "/extract")
+            SearchProvider.BRAVE -> listOf("/web/search")
+            SearchProvider.SEARXNG -> listOf("/search")
+            SearchProvider.HTML -> return this
+        }
+        val trimmed = baseUrl.trim().trimEnd('/')
+        if ('?' in trimmed || '#' in trimmed) return this
+        val suffix = suffixes.firstOrNull { trimmed.endsWith(it) } ?: return this
+        return copy(baseUrl = trimmed.removeSuffix(suffix))
+    }
 }
 
 /**
