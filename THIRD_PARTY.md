@@ -17,10 +17,6 @@ Vendor glyphs in `app/src/main/res/drawable/ic_vendor_*.xml` are monochrome trac
 
 - [Pixabay](https://pixabay.com) sound effects under the Pixabay Content License: soft app button tap sounds 2 and 5 by vadim_makes_sound, mouse click by universfield, in `app/src/main/res/raw/`
 
-# Screenshots
-
-- `docs/screenshots/assistant.png` shows a photograph by Cassidy James on Unsplash (CC0-1.0) behind the assistant sheet
-
 # Libraries
 
 - [dyn4j](https://github.com/dyn4j/dyn4j) (BSD-3-Clause, Copyright (c) William Bittle): 2D physics for the avatar knockout and the about screen playground, license text in `licenses/dyn4j-BSD-3.txt`
@@ -36,4 +32,4 @@ Vendor glyphs in `app/src/main/res/drawable/ic_vendor_*.xml` are monochrome trac
 
 # License texts
 
-`licenses/` holds the texts that have to accompany the copies shipped in the APK, next to the ones already there for Google Sans and opencode. The CC0-1.0 (Simple Icons, the Unsplash photograph) and Pixabay Content License terms do not require their text to accompany copies, so those texts are not included.
+`licenses/` holds the texts that have to accompany the copies shipped in the APK, next to the ones already there for Google Sans and opencode. The CC0-1.0 (Simple Icons) and Pixabay Content License terms do not require their text to accompany copies, so those texts are not included.
