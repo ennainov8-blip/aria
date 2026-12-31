@@ -909,13 +909,6 @@
     <string name="assistant_invoke_system_hint">Một số điện thoại vẽ nó khi đọc màn hình. Tắt “Dùng văn bản từ màn hình” để ẩn, nhưng tác tử sẽ mất văn bản màn hình.</string>
     <string name="settings_mode">Chế độ</string>
     <string name="settings_agent_single">Agent</string>
-    <string name="mode_everyday">Hằng ngày</string>
-    <string name="mode_both">Một chút cả hai</string>
-    <string name="mode_developer">Tôi tự xoay xở</string>
-    <string name="mode_custom">Tự chọn</string>
-    <string name="mode_everyday_summary">Trò chuyện và trợ lý</string>
-    <string name="mode_both_summary">Thêm tính năng nâng cao</string>
-    <string name="mode_developer_summary">Bật mọi thứ</string>
     <string name="mode_hint">Chọn những gì ứng dụng hiển thị. Phần bị ẩn không bị xóa: bật công tắc lại là chúng quay về. Điều khiển điện thoại và shell cũng tắt các công cụ của chúng.</string>
     <string name="mode_switches">Những gì đang bật</string>
     <string name="mode_phone_control">Điều khiển điện thoại</string>

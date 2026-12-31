@@ -937,13 +937,6 @@
     <string name="assistant_invoke_system_hint">Alguns celulares o desenham ao ler a tela. Desative “Usar texto da tela” para removê-lo, mas o agente perde o texto da tela.</string>
     <string name="settings_mode">Modo</string>
     <string name="settings_agent_single">Agente</string>
-    <string name="mode_everyday">Dia a dia</string>
-    <string name="mode_both">Um pouco de tudo</string>
-    <string name="mode_developer">Eu me viro</string>
-    <string name="mode_custom">Seleção própria</string>
-    <string name="mode_everyday_summary">Chat e assistente</string>
-    <string name="mode_both_summary">Mais recursos avançados</string>
-    <string name="mode_developer_summary">Tudo ativado</string>
     <string name="mode_hint">Escolha o que o app mostra. O que fica oculto não é excluído: ative a chave de novo e volta. Controle do celular e shell também desativam suas ferramentas.</string>
     <string name="mode_switches">O que está ativado</string>
     <string name="mode_phone_control">Controle do celular</string>

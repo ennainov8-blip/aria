@@ -923,13 +923,6 @@
     <string name="assistant_invoke_system_hint">Manche Handys zeichnen ihn beim Lesen des Bildschirms. „Text vom Bildschirm verwenden“ ausschalten blendet ihn aus, aber der Agent verliert den Bildschirmtext.</string>
     <string name="settings_mode">Modus</string>
     <string name="settings_agent_single">Agent</string>
-    <string name="mode_everyday">Alltag</string>
-    <string name="mode_both">Von beidem etwas</string>
-    <string name="mode_developer">Ich komm klar</string>
-    <string name="mode_custom">Eigene Auswahl</string>
-    <string name="mode_everyday_summary">Chat und Assistent</string>
-    <string name="mode_both_summary">Plus erweiterte Funktionen</string>
-    <string name="mode_developer_summary">Alles ist an</string>
     <string name="mode_hint">Wähle, was die App zeigt. Ausgeblendetes wird nicht gelöscht: Schalte es wieder ein, und es kommt zurück. Handysteuerung und Shell schalten auch ihre Tools aus.</string>
     <string name="mode_switches">Was an ist</string>
     <string name="mode_phone_control">Handysteuerung</string>

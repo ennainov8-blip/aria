@@ -166,13 +166,6 @@
     <string name="assistant_invoke_system_hint">일부 휴대전화에서는 화면을 읽을 때 흰색 테두리가 나타나요. ‘화면의 텍스트 사용’을 끄면 사라지지만 에이전트도 화면의 글을 읽을 수 없어요.</string>
     <string name="settings_mode">모드</string>
     <string name="settings_agent_single">에이전트</string>
-    <string name="mode_everyday">일상 모드</string>
-    <string name="mode_both">일상과 고급 기능</string>
-    <string name="mode_developer">직접 설정할게요</string>
-    <string name="mode_custom">사용자 설정</string>
-    <string name="mode_everyday_summary">채팅과 어시스턴트</string>
-    <string name="mode_both_summary">고급 기능도 함께 사용</string>
-    <string name="mode_developer_summary">모든 기능 사용</string>
     <string name="mode_hint">앱에 표시할 기능을 선택하세요. 숨겨도 삭제되지 않으니 스위치를 다시 켜면 돼요. 휴대전화 제어나 셸을 끄면 해당 도구도 꺼져요.</string>
     <string name="mode_switches">사용할 기능</string>
     <string name="mode_phone_control">휴대전화 제어</string>

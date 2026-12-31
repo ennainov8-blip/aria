@@ -961,13 +961,6 @@
     <string name="assistant_invoke_system_hint">Некоторые телефоны рисуют её при чтении экрана. Выключите «Использовать текст с экрана», чтобы убрать, но агент перестанет видеть текст экрана.</string>
     <string name="settings_mode">Режим</string>
     <string name="settings_agent_single">Агент</string>
-    <string name="mode_everyday">Повседневный</string>
-    <string name="mode_both">И то и другое</string>
-    <string name="mode_developer">Я разберусь</string>
-    <string name="mode_custom">Свой набор</string>
-    <string name="mode_everyday_summary">Чат и ассистент</string>
-    <string name="mode_both_summary">Плюс продвинутые функции</string>
-    <string name="mode_developer_summary">Всё включено</string>
     <string name="mode_hint">Выберите, что показывать в приложении. Скрытое не удаляется: включите переключатель, и оно вернётся. Управление телефоном и шелл заодно отключают свои инструменты.</string>
     <string name="mode_switches">Что включено</string>
     <string name="mode_phone_control">Управление телефоном</string>

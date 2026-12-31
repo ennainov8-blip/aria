@@ -937,13 +937,6 @@
     <string name="assistant_invoke_system_hint">Algunos móviles lo dibujan al leer la pantalla. Desactiva «Usar texto de la pantalla» para quitarlo, pero el agente pierde el texto de la pantalla.</string>
     <string name="settings_mode">Modo</string>
     <string name="settings_agent_single">Agente</string>
-    <string name="mode_everyday">Cotidiano</string>
-    <string name="mode_both">Un poco de todo</string>
-    <string name="mode_developer">Ya me las arreglo</string>
-    <string name="mode_custom">Selección propia</string>
-    <string name="mode_everyday_summary">Chat y asistente</string>
-    <string name="mode_both_summary">Más funciones avanzadas</string>
-    <string name="mode_developer_summary">Todo activado</string>
     <string name="mode_hint">Elige qué muestra la app. Lo oculto no se elimina: vuelve a activar el interruptor y reaparece. El control del teléfono y el shell también desactivan sus herramientas.</string>
     <string name="mode_switches">Qué está activado</string>
     <string name="mode_phone_control">Control del teléfono</string>

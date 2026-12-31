@@ -923,13 +923,6 @@
     <string name="assistant_invoke_system_hint">Bazı telefonlar ekran okunurken bunu çizer. “Ekrandaki metni kullan” seçeneğini kapatırsan kaybolur, ama ajan ekran metnini alamaz.</string>
     <string name="settings_mode">Mod</string>
     <string name="settings_agent_single">Ajan</string>
-    <string name="mode_everyday">Günlük</string>
-    <string name="mode_both">İkisinden biraz</string>
-    <string name="mode_developer">Ben hallederim</string>
-    <string name="mode_custom">Özel seçim</string>
-    <string name="mode_everyday_summary">Sohbet ve asistan</string>
-    <string name="mode_both_summary">Artı gelişmiş özellikler</string>
-    <string name="mode_developer_summary">Her şey açık</string>
     <string name="mode_hint">Uygulamanın neleri göstereceğini seç. Gizlenenler silinmez: anahtarı tekrar aç, geri gelirler. Telefon kontrolü ve kabuk, kendi araçlarını da kapatır.</string>
     <string name="mode_switches">Nelerin açık olduğu</string>
     <string name="mode_phone_control">Telefon kontrolü</string>

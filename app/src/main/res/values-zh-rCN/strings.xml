@@ -936,13 +936,6 @@
     <string name="assistant_invoke_system_hint">部分手机在读取屏幕时会绘制它。关闭“使用屏幕文字”可隐藏，但代理将无法获取屏幕文字。</string>
     <string name="settings_mode">模式</string>
     <string name="settings_agent_single">代理</string>
-    <string name="mode_everyday">日常</string>
-    <string name="mode_both">两者兼顾</string>
-    <string name="mode_developer">我自己摸索</string>
-    <string name="mode_custom">自定义组合</string>
-    <string name="mode_everyday_summary">聊天和助手</string>
-    <string name="mode_both_summary">加上高级功能</string>
-    <string name="mode_developer_summary">全部开启</string>
     <string name="mode_hint">选择应用显示的内容. 隐藏的内容不会被删除: 重新打开开关它们就会回来. 手机控制和 shell 也会关闭其工具.</string>
     <string name="mode_switches">已开启内容</string>
     <string name="mode_phone_control">手机控制</string>
