@@ -78,8 +78,8 @@ The project is at version 0.9.9, so expect some rough edges. Bug reports are wel
 | Tool | What it does | Default |
 |---|---|---|
 | `search_tools` | Search for further tools by keyword and open the matches for this chat | Auto |
-| `web_search` | Search through DuckDuckGo (default), SearXNG, the Brave API or any JSON search API you describe yourself, with a ready template for Exa | Auto |
-| `read_webpage` | Read a page as clean text through Jina Reader (default), directly or a reader of your own | Auto |
+| `web_search` | Search through DuckDuckGo (no key, default), You.com, Exa, Tavily, the Brave API or your own SearXNG instance, configured in Settings → Services | Auto |
+| `read_webpage` | Read a page as clean text through your search provider's extract API when it has one (You.com, Exa, Tavily), falling back to Jina Reader | Auto |
 | `get_weather` | Current weather and a 1 to 7 day forecast from Open-Meteo | Auto |
 | `read_screen` | Text of the app the assistant overlay was opened over | Auto |
 | `phone_screen` | The live screen as a numbered list of elements, through the accessibility service | Auto |
@@ -176,7 +176,7 @@ Android restricts accessibility for apps that were installed from outside a stor
 
 - No analytics, no crash reporting, no accounts. Chats are stored in a local database on the phone, provider keys and tool settings are encrypted with an Android Keystore key, and cloud backup is switched off.
 - Your messages, tool results and attachments go to the provider you configured. Nothing goes to the developer.
-- A few tools use public services by default, and each can be changed in Settings: DuckDuckGo for `web_search`, r.jina.ai for `read_webpage` and Open-Meteo for `get_weather`. Source pills load each site's favicon straight from that site. The update check talks to `api.github.com` when you tap it.
+- A few tools use public services by default, and each can be changed in Settings → Services: DuckDuckGo for `web_search` (or You.com, Exa, Tavily, Brave or SearXNG with your own key or instance), your search provider's extract API with r.jina.ai as fallback for `read_webpage`, and Open-Meteo for `get_weather`. Source pills load each site's favicon straight from that site. The update check talks to `api.github.com` when you tap it.
 - Permissions: internet, vibration, microphone (dictation), notifications, exact alarms and boot (reminders) and a foreground service (streaming in the background). Termux commands, All files access and the accessibility service for phone control are optional and stay off until you enable them. The app has no access to location, camera or contacts.
 
 ## Build
