@@ -176,7 +176,7 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
             } else {
                 note + " Other available environments: ${others.joinToString { environmentName(it) }} " +
                     "(pass environment to $NAME to use one; each call there starts a fresh one-shot shell" +
-                    if (ShellMode.LINUX in others) ", except linux, whose calls share the persistent session described for it" else "" +
+                    (if (ShellMode.LINUX in others) ", except linux, whose calls share the persistent session described for it" else "") +
                     ")."
             }
         }

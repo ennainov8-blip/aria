@@ -118,6 +118,20 @@ class RunCommandEnvironmentTest {
     }
 
     @Test
+    fun `prompt note still closes the sentence when linux is available but not the default`() {
+        // Regression: the closing ")." hung off the else branch, so a note that listed linux
+        // among the other environments ended without it.
+        val withLinux = RunCommandTool.promptNote(settings(), statuses(ShellMode.SANDBOX, ShellMode.LINUX), "/workspace")
+        assertTrue(withLinux.contains("except linux"))
+        assertTrue(withLinux.endsWith(")."))
+        // Without linux the same sentence closes the same way.
+        val withoutLinux = RunCommandTool.promptNote(settings(), statuses(ShellMode.SANDBOX, ShellMode.TERMUX), "/workspace")
+        assertTrue(withoutLinux.endsWith(")."))
+        // A lone default environment has no "other" sentence at all.
+        assertTrue(RunCommandTool.promptNote(settings(), statuses(ShellMode.SANDBOX), "/workspace").endsWith("."))
+    }
+
+    @Test
     fun `per-environment OFF rejects even when run_command in general is AUTO`() {
         val settings = settings(
             general = ToolPermission.AUTO,

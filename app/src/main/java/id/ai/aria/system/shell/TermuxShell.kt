@@ -56,7 +56,13 @@ class TermuxShell(private val context: Context) : Shell {
             try {
                 context.startService(runIntent(command, callback))
             } catch (e: IllegalStateException) {
-                context.startForegroundService(runIntent(command, callback))
+                try {
+                    context.startForegroundService(runIntent(command, callback))
+                } catch (failure: Exception) {
+                    // Nothing will answer the callback, so the receiver must not stay registered.
+                    if (registered.getAndSet(false)) context.unregisterReceiver(receiver)
+                    throw failure
+                }
             } catch (e: SecurityException) {
                 if (registered.getAndSet(false)) context.unregisterReceiver(receiver)
                 continuation.resumeWith(Result.failure(IllegalStateException("Termux refused the command: ${e.message}")))

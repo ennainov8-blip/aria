@@ -7,3 +7,9 @@ build/
 .kotlin/
 dist/
 __pycache__/
+*.jks
+*.keystore
+*.apk
+*.aab
+.env
+*.log

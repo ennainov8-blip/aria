@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/header.svg" alt="MD3 Agent" width="563">
+  <img src="docs/header.svg" alt="Aria" width="563">
 </h1>
 
 <p align="center">
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/huecoder/MD3-Agent/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/huecoder/MD3-Agent?style=flat-square"></a>
+  <a href="https://github.com/ennainov8-blip/aria/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ennainov8-blip/aria?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/license-GPLv3-blue?style=flat-square"></a>
   <img alt="Android 10 and up" src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white">
@@ -32,11 +32,11 @@
 
 ## What it is
 
-MD3 Agent talks to the model provider you choose and hands the model a set of tools. Ask it to check the weather, read a web page, run a Python script, set a reminder, sort a folder or tap through another app, and it does that on your phone. Every tool has an Off, Ask or Auto switch, and the risky ones ask first by default.
+Aria talks to the model provider you choose and hands the model a set of tools. Ask it to check the weather, read a web page, run a Python script, set a reminder, sort a folder or tap through another app, and it does that on your phone. Every tool has an Off, Ask or Auto switch, and the risky ones ask first by default.
 
 It is only a client. There is no backend, no sign-up and no telemetry. Chats live in a local database, API keys are encrypted with the Android Keystore, and the app talks to your provider directly.
 
-The project is at version 0.8, so expect some rough edges. Bug reports are welcome.
+The project is at version 0.9.9, so expect some rough edges. Bug reports are welcome.
 
 ## Features
 
@@ -70,32 +70,47 @@ The project is at version 0.8, so expect some rough edges. Bug reports are welco
 
 **Tools**
 
-29 built-in tools plus any number of [MCP](https://modelcontextprotocol.io) servers. Each tool is Off, Ask or Auto, globally in Settings and per agent in the agent editor. An Ask tool pauses the reply and shows a card with the arguments: Allow, Deny, or Always allow in this session. A notification asks if the app is in the background.
+35 built-in tools plus any number of [MCP](https://modelcontextprotocol.io) servers. Each tool is Off, Ask or Auto, globally in Settings and per agent in the agent editor. An Ask tool pauses the reply and shows a card with the arguments: Allow, Deny, or Always allow in this session. A notification asks if the app is in the background.
 
 <details>
 <summary>All built-in tools</summary>
 
 | Tool | What it does | Default |
 |---|---|---|
+| `search_tools` | Search for further tools by keyword and open the matches for this chat | Auto |
 | `web_search` | Search through DuckDuckGo (default), SearXNG, the Brave API or any JSON search API you describe yourself, with a ready template for Exa | Auto |
 | `read_webpage` | Read a page as clean text through Jina Reader (default), directly or a reader of your own | Auto |
 | `get_weather` | Current weather and a 1 to 7 day forecast from Open-Meteo | Auto |
 | `read_screen` | Text of the app the assistant overlay was opened over | Auto |
 | `phone_screen` | The live screen as a numbered list of elements, through the accessibility service | Auto |
+| `phone_screenshot` | A picture of the screen, whole or a part of it, optionally with the element numbers drawn on it | Auto |
 | `phone_action` | Tap, type, scroll, swipe, press system keys, open apps | Ask |
+| `phone_handoff` | Ask you to do something only you can do (fingerprint, PIN, CAPTCHA) and wait until you are done | Auto |
 | `show_ui` | Quick-reply chips and buttons under an answer | Auto |
 | `show_chart` | Line, bar or pie chart drawn in the chat | Auto |
 | `show_diagram` | Flow diagram drawn in the chat | Auto |
 | `ask_user` | A multiple-choice question that waits for you | Auto |
-| `memory_save`, `memory_update`, `memory_delete`, `memory_search` | Manage and search memories | Auto |
-| `run_command` | Shell command in the sandbox, Termux, Shizuku or root | Ask |
+| `use_skill` | Load the full instructions of one of your skills | Auto |
+| `todo_write` | A checklist of the working plan, shown in the chat | Auto |
+| `memory_save` | Save a fact to memory, instant or long-term | Auto |
+| `memory_update` | Edit a saved memory or move it between tiers | Auto |
+| `memory_delete` | Delete a saved memory | Auto |
+| `memory_search` | Search long-term memories by meaning and keywords | Auto |
+| `run_command` | Shell command in the sandbox, Alpine Linux (proot), Termux, Shizuku or root | Ask |
+| `stop_command` | Stop a command that `run_command` moved to the background | Auto |
 | `run_python` | Python 3.13 script, standard library only | Ask |
 | `read_path` | Browse folders and read files inside the allowed scope | Auto |
 | `write_file` | Write or append text | Ask |
+| `edit_file` | Replace a piece of text inside an existing file | Ask |
 | `send_files` | Show phone files and images in the chat | Auto |
-| `set_reminder`, `list_reminders`, `cancel_reminder` | Reminders that notify you and open the chat | Auto |
-| `set_alarm`, `set_timer` | Alarm or timer in the system clock app, needs MD3 Agent on screen | Auto |
-| `list_chats`, `read_chat`, `search_messages` | Look through your other chats | Auto |
+| `set_reminder` | A reminder that notifies you and opens the chat | Auto |
+| `list_reminders` | Reminders that have not fired yet, with their ids | Auto |
+| `cancel_reminder` | Cancel a reminder by its id | Auto |
+| `set_alarm` | Alarm in the system clock app, needs Aria on screen | Auto |
+| `set_timer` | Timer in the system clock app | Auto |
+| `list_chats` | Your other chats, newest first, with an optional search | Auto |
+| `read_chat` | Messages from this chat or another one, by page | Auto |
+| `search_messages` | Search the text of every message in your chats | Auto |
 | `export_chat` | Save a chat as a Markdown file | Ask |
 
 Tools that come from MCP servers always start as Ask.
@@ -107,8 +122,8 @@ Tools that come from MCP servers always start as Ask.
 - Server tools show up as `mcp_<server>_<tool>`, server instructions go into the prompt, and elicitation requests appear as forms in the chat.
 
 **Device access (optional)**
-- Shell modes: sandbox (default, no root), Termux, Shizuku or root.
-- Phone control through an accessibility service. It reads the screen as numbered elements and refuses to act on MD3 Agent's own screen.
+- Shell modes: sandbox (default, no root), Alpine Linux through proot, Termux, Shizuku or root.
+- Phone control through an accessibility service. It reads the screen as numbered elements and refuses to act on Aria's own screen.
 - File scope: the app folder (default), phone storage with All files access, or root.
 - Python 3.13 through Chaquopy, bundled, standard library only.
 
@@ -119,35 +134,35 @@ Tools that come from MCP servers always start as Ask.
 
 **Voice and assistant**
 - Dictation sends your recording to a transcription endpoint of your choice (OpenAI format, Gemini or ElevenLabs). Replies can be read aloud with the system voice or a provider voice.
-- Set MD3 Agent as the default digital assistant to open a chat sheet over any app. It can read the text of the app underneath through `read_screen`.
+- Set Aria as the default digital assistant to open a chat sheet over any app. It can read the text of the app underneath through `read_screen`.
 
 **Files, look and feel**
 - A Files tab with recent media, your uploads, and the files the agent creates or sends.
 - Material 3 Expressive with dynamic color on Android 12 and up, a fixed blue palette on Android 10 and 11, the system dark theme, Google Sans, adjustable haptics and predictive back.
-- English and Russian.
+- English, German, Spanish, Indonesian, Korean, Brazilian Portuguese, Russian, Turkish, Vietnamese and Simplified Chinese.
 - Optional DNS over HTTPS for all network traffic.
 
 ## Install
 
-1. Download `md3-agent-<version>.apk` from the [latest release](https://github.com/huecoder/MD3-Agent/releases/latest). It needs Android 10 or newer on a 64-bit ARM phone (arm64-v8a).
+1. Download `aria-<version>.apk` from the [latest release](https://github.com/ennainov8-blip/aria/releases/latest). It needs Android 10 or newer on a 64-bit ARM phone (arm64-v8a).
 2. Open the file and allow installs from that app when Android asks.
 3. In Settings, open Models and add a provider: choose the API format, paste the base URL (it is prefilled for OpenAI, Anthropic and Gemini) and your key. Then pick a model with the button at the top of a new chat.
 
 If Play Protect stops the install, see [Troubleshooting](#troubleshooting).
 
-The app never updates itself. **Check for updates** in About looks at GitHub Releases only when you tap it, and hands you the download link.
+The app never installs an update on its own. It looks at this repository's GitHub Releases (when you tap **Check for updates** in About, and at most every 12 hours in the background), and when you accept an update it downloads the APK and hands it to the system installer, which asks you to confirm.
 
-To check that an APK is genuine, run `apksigner verify --print-certs md3-agent-<version>.apk` and compare the SHA-256 digest of the signer certificate with this one:
+To check that an APK is genuine, run `apksigner verify --print-certs aria-<version>.apk` and compare the SHA-256 digest of the signer certificate with this one:
 
 ```
-a269959f24a0b8816fbcf313dff1641a0b16a505b2acb8e8701f92a688e411e5
+046ad62838520450f1f4864113e980bacca363f38c06e02d72e1b21b853d2ae8
 ```
 
 ## Troubleshooting
 
 **Play Protect says "App blocked to protect your device"**
 
-Play Protect blocks apps that you download with a browser, a messenger or a file manager when they declare an accessibility service, SMS access or a notification listener, because those permissions are often abused for fraud. The dialog says the app "can request access to sensitive data". MD3 Agent declares an accessibility service for its phone control tools, so it matches the rule.
+Play Protect blocks apps that you download with a browser, a messenger or a file manager when they declare an accessibility service, SMS access or a notification listener, because those permissions are often abused for fraud. The dialog says the app "can request access to sensitive data". Aria declares an accessibility service for its phone control tools, so it matches the rule.
 
 The service is optional and does nothing until you switch it on in Android's accessibility settings. The block is a blanket rule for those permissions, not a finding about this app. The code is all here, and you can compare the release with the fingerprint above.
 
@@ -155,7 +170,7 @@ To install it anyway, turn off Play Protect's app scanning: open Google Play, ta
 
 **The accessibility switch is greyed out**
 
-Android restricts accessibility for apps that were installed from outside a store. Open App info for MD3 Agent, tap the three dots in the corner, choose **Allow restricted settings**, then switch the service on in Android's accessibility settings.
+Android restricts accessibility for apps that were installed from outside a store. Open App info for Aria, tap the three dots in the corner, choose **Allow restricted settings**, then switch the service on in Android's accessibility settings.
 
 ## Privacy
 
@@ -167,8 +182,8 @@ Android restricts accessibility for apps that were installed from outside a stor
 ## Build
 
 ```bash
-git clone https://github.com/huecoder/MD3-Agent.git
-cd MD3-Agent
+git clone https://github.com/ennainov8-blip/aria.git
+cd aria
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest
 ```
@@ -186,5 +201,7 @@ Built with Kotlin, Jetpack Compose, Room, DataStore, OkHttp, Coil, Chaquopy, Shi
 Issues and pull requests are welcome. For anything bigger than a small fix, please open an issue first so we can agree on the direction, and run `./gradlew testDebugUnitTest` before you send a change.
 
 ## License
+
+Aria is a fork of [MD3-Agent](https://github.com/huecoder/MD3-Agent) by huecoder, also under the GNU General Public License v3.0. Changes from the original: the app is named Aria and ships from this repository with its own release signing key; `search_tools` opens further tools on demand and `read_path` replaces `list_files`/`read_file`; chats have Daily and Coding modes with their own tool and shell defaults; long chats compact themselves and tool output is held to a token budget; a Services menu gathers the web search and reader settings; `run_command` picks one of several environments (sandbox, Alpine Linux through proot, Termux, Shizuku, root) with a permission per environment; there are ten languages.
 
 GNU General Public License v3.0, see [LICENSE](LICENSE). Vendor logos, the Google Sans font and other third-party assets are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Vendor trademarks belong to their owners.
