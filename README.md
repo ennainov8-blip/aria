@@ -7,9 +7,6 @@
   and it reads the screen and operates your phone. Material 3 Expressive, no account, no analytics.
 </p>
 
-<p align="center">
-  <img src="docs/banner.svg" alt="Colorful Material 3 shapes with faces look up at the words Android Agent System">
-</p>
 
 <p align="center">
   <a href="https://github.com/ennainov8-blip/aria/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ennainov8-blip/aria?style=flat-square"></a>
@@ -19,16 +16,6 @@
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack_Compose-Material_3_Expressive-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white">
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/chats.png" width="32%" alt="The chat list, each chat with its own icon, color and shape">
-  <img src="docs/screenshots/chat-tools.png" width="32%" alt="A reply that checked the weather and searched the web">
-  <img src="docs/screenshots/chat-chart.png" width="32%" alt="A chart drawn inside a reply">
-</p>
-<p align="center">
-  <img src="docs/screenshots/assistant.png" width="32%" alt="The assistant sheet opened over a web page, reading the screen and searching for similar pictures">
-  <img src="docs/screenshots/models.png" width="32%" alt="Model picker with search and capability filters">
-  <img src="docs/screenshots/playground.png" width="32%" alt="The hidden playground, where avatar shapes fall and pile up">
-</p>
 
 ## What it is
 
@@ -61,12 +48,6 @@ The project is at version 0.9.9, so expect some rough edges. Bug reports are wel
 - Prompts accept placeholders: `{agent_name}`, `{date}`, `{time}`, `{weekday}`, `{timezone}`, `{device}`, `{android}`, `{battery}` and `{locale}`.
 - The avatar is a small animated character. It morphs through the agent's shapes while it works, blinks, follows what you type and reacts when poked. A hidden playground lets you throw the shapes around with real physics.
 
-<p align="center">
-  <img src="docs/screenshots/agents.png" width="24%" alt="The agent list with Assistant, Coder, Chef and Tutor">
-  <img src="docs/screenshots/editor-assistant.png" width="24%" alt="The agent editor for Assistant, with a name field and a grid of avatar shapes">
-  <img src="docs/screenshots/editor-tutor.png" width="24%" alt="The agent editor for Tutor, with a four-leaf clover avatar in mint">
-  <img src="docs/screenshots/editor-chef.png" width="24%" alt="The agent editor for Chef, with a flower avatar in peach">
-</p>
 
 **Tools**
 
