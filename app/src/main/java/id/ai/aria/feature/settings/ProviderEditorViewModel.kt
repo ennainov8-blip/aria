@@ -19,7 +19,6 @@ import id.ai.aria.ui.text.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 data class ProviderForm(
     val id: String,
@@ -51,7 +50,11 @@ data class ProviderForm(
     fun signedOut() = copy(chatGptAuth = null, authChanged = true, baseUrl = if (subscription) ChatGptAuth.BASE_URL else format.defaultBaseUrl)
 
     val baseUrlError: UiText?
-        get() = if (baseUrl.isBlank() || baseUrl.trim().toHttpUrlOrNull() != null) null else UiText.Resource(R.string.provider_base_url_invalid)
+        get() = when (baseUrlProblem(baseUrl)) {
+            null -> null
+            BaseUrlProblem.INVALID -> UiText.Resource(R.string.provider_base_url_invalid)
+            BaseUrlProblem.CONTAINS_KEY -> UiText.Resource(R.string.provider_base_url_contains_key)
+        }
 
     val canSave: Boolean
         get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null && (!subscription || chatGptAuth != null)

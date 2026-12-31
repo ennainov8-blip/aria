@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 data class VoiceProviderForm(
     val id: String,
@@ -49,7 +48,11 @@ data class VoiceProviderForm(
     private fun String.adopt(oldDefault: String, newDefault: String) = if (isBlank() || this == oldDefault) newDefault else this
 
     val baseUrlError: UiText?
-        get() = if (baseUrl.isBlank() || baseUrl.trim().toHttpUrlOrNull() != null) null else UiText.Resource(R.string.provider_base_url_invalid)
+        get() = when (baseUrlProblem(baseUrl)) {
+            null -> null
+            BaseUrlProblem.INVALID -> UiText.Resource(R.string.provider_base_url_invalid)
+            BaseUrlProblem.CONTAINS_KEY -> UiText.Resource(R.string.provider_base_url_contains_key)
+        }
 
     val canSave: Boolean
         get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null &&

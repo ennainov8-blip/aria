@@ -2,6 +2,7 @@ package id.ai.aria.llm.wire
 
 import id.ai.aria.llm.ProviderEndpoint
 import id.ai.aria.llm.ProviderException
+import id.ai.aria.llm.sanitizeProviderError
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import okhttp3.Request
@@ -18,7 +19,7 @@ object GeminiGenerate {
 
     fun parts(raw: String): List<JsonObject> {
         val response = runCatching { wireJson.parseToJsonElement(raw) as? JsonObject }.getOrNull()
-            ?: throw ProviderException.MalformedResponse("Gemini returned non-JSON: ${raw.take(ERROR_PREVIEW_CHARS)}")
+            ?: throw ProviderException.MalformedResponse(sanitizeProviderError("Gemini returned non-JSON: ${raw.take(ERROR_PREVIEW_CHARS)}", emptyList()))
         response.obj("promptFeedback")?.text("blockReason")?.let { throw ProviderException.MalformedResponse("Blocked by Gemini: $it") }
         val candidate = (response["candidates"] as? JsonArray)?.firstOrNull() as? JsonObject
             ?: throw ProviderException.MalformedResponse("Gemini response has no candidates")

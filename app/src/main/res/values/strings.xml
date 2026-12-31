@@ -126,6 +126,7 @@
     <string name="tools_search_backend_searxng" translatable="false">SearXNG</string>
     <string name="tools_search_backend_brave" translatable="false">Brave API</string>
     <string name="provider_base_url_invalid">Expected an address like https://host/v1</string>
+    <string name="provider_base_url_contains_key">This address contains what looks like an API key. Remove it and put the key in the API key field</string>
     <string name="provider_models_fetch_failed">Couldn\'t load the model list</string>
     <string name="provider_title">Provider</string>
     <string name="provider_title_new">New provider</string>

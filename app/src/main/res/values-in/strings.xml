@@ -116,6 +116,7 @@
     <string name="tools_weather_geocoding_url">Alamat pencarian kota</string>
     <string name="tools_search_backend_html">Tanpa kunci</string>
     <string name="provider_base_url_invalid">Diharapkan alamat seperti https://host/v1</string>
+    <string name="provider_base_url_contains_key">Alamat ini mengandung sesuatu yang mirip kunci API. Hapus dari sini dan taruh kuncinya di kolom Kunci API</string>
     <string name="provider_models_fetch_failed">Gagal memuat daftar model</string>
     <string name="provider_title">Penyedia</string>
     <string name="provider_title_new">Penyedia baru</string>

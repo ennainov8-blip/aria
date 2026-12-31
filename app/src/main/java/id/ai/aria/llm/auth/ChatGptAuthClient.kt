@@ -2,6 +2,7 @@ package id.ai.aria.llm.auth
 
 import id.ai.aria.data.settings.ChatGptAuth
 import id.ai.aria.llm.ProviderException
+import id.ai.aria.llm.sanitizeProviderError
 import id.ai.aria.llm.wire.JSON_MEDIA_TYPE
 import id.ai.aria.llm.wire.int
 import id.ai.aria.llm.wire.obj
@@ -125,7 +126,7 @@ class ChatGptAuthClient(
 
     private class Reply(val code: Int, val text: String) {
         fun requireSuccess(): JsonObject {
-            if (code !in HTTP_SUCCESS) throw ProviderException.Http(code, "HTTP $code: ${text.take(ERROR_PREVIEW_CHARS)}")
+            if (code !in HTTP_SUCCESS) throw ProviderException.Http(code, sanitizeProviderError("HTTP $code: ${text.take(ERROR_PREVIEW_CHARS)}", emptyList()))
             return try {
                 wireJson.parseToJsonElement(text).jsonObject
             } catch (e: SerializationException) {

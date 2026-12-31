@@ -147,6 +147,20 @@ class ChatCompletionClientTest {
     }
 
     @Test
+    fun `http error never echoes the provider api key back`() = runTest {
+        server.enqueue(MockResponse.Builder().code(404).body("""{"message":"Cannot GET /api/v1sk-test/models"}""").build())
+
+        try {
+            client.stream(provider(), "m", turns).toList()
+            fail("expected ProviderException.Http")
+        } catch (e: ProviderException.Http) {
+            assertEquals(404, e.code)
+            assertTrue(e.message!!.contains("Cannot GET"))
+            assertTrue(!e.message!!.contains("sk-test"))
+        }
+    }
+
+    @Test
     fun `error event inside the stream fails the flow`() = runTest {
         server.enqueue(sse("""{"error":{"message":"overloaded"}}"""))
 

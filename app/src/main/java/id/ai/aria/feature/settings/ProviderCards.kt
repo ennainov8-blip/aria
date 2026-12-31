@@ -87,7 +87,7 @@ internal fun EndpointCard(
         if (!showEndpoint) return@FieldsCard
         FormField(
             value = baseUrl,
-            onValueChange = onBaseUrl,
+            onValueChange = { onBaseUrl(cleanProviderFieldInput(it)) },
             label = stringResource(R.string.provider_base_url),
             placeholder = defaultBaseUrl,
             isError = baseUrlError != null,
@@ -95,7 +95,7 @@ internal fun EndpointCard(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
-        SecretField(value = apiKey, onValueChange = onApiKey, label = stringResource(R.string.provider_api_key))
+        SecretField(value = apiKey, onValueChange = { onApiKey(cleanProviderFieldInput(it)) }, label = stringResource(R.string.provider_api_key))
     }
 }
 

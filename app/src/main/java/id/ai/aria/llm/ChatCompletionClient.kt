@@ -37,7 +37,9 @@ class ChatCompletionClient(
         options: CompletionOptions = CompletionOptions(),
     ): Flow<CompletionEvent> = flow {
         val wire = ChatWire.of(provider.format)
-        val endpoint = ProviderEndpoint(authorizer.authorize(provider))
+        val authorized = authorizer.authorize(provider)
+        val secrets = listOf(authorized.apiKey, authorized.chatGptAuth?.accessToken.orEmpty())
+        val endpoint = ProviderEndpoint(authorized)
         val chat = ChatRequest(model, turns, tools, options)
         val imagesApi = OpenAiImagesWire.handles(provider, model)
         val request = if (imagesApi) OpenAiImagesWire.request(endpoint, chat) else wire.request(endpoint, chat)
@@ -45,10 +47,10 @@ class ChatCompletionClient(
         val trace = StreamTrace()
         try {
             call.executeCancellable { response ->
-                if (!response.isSuccessful) throw httpError(response)
+                if (!response.isSuccessful) throw httpError(response, secrets)
                 trace.onResponse()
                 if (imagesApi) OpenAiImagesWire.events(response.body.string()).forEach { emit(it) }
-                else emitServerSentEvents(response, wire.newStream(), trace)
+                else emitServerSentEvents(response, wire.newStream(), trace, secrets)
             }
         } catch (e: IOException) {
             if (call.isCanceled()) throw CancellationException("Stream cancelled", e)
@@ -58,7 +60,7 @@ class ChatCompletionClient(
         }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun FlowCollector<CompletionEvent>.emitServerSentEvents(response: Response, stream: ChatStream, trace: StreamTrace) {
+    private suspend fun FlowCollector<CompletionEvent>.emitServerSentEvents(response: Response, stream: ChatStream, trace: StreamTrace, secrets: List<String>) {
         val source = response.body.source()
         var finished = false
         var usageSeen = false
@@ -73,7 +75,7 @@ class ChatCompletionClient(
             val data = line.removePrefix(SSE_DATA_PREFIX).trim()
             if (data == SSE_DONE) break
             if (data.isEmpty()) continue
-            for (event in stream.events(parseChunk(data))) {
+            for (event in streamEvents(stream, data, secrets)) {
                 emit(event)
                 if (event is CompletionEvent.Finished) finished = true
                 if (event is CompletionEvent.Usage) usageSeen = true
@@ -82,21 +84,31 @@ class ChatCompletionClient(
         if (!finished) emit(CompletionEvent.Finished(reason = null))
     }
 
-    private fun parseChunk(data: String): JsonObject {
+    /** Wire failures carry server wording; redact credentials before they surface. */
+    private fun streamEvents(stream: ChatStream, data: String, secrets: List<String>): List<CompletionEvent> =
+        try {
+            stream.events(parseChunk(data, secrets))
+        } catch (e: ProviderException.Http) {
+            throw ProviderException.Http(e.code, sanitizeProviderError(e.message.orEmpty(), secrets))
+        } catch (e: ProviderException.MalformedResponse) {
+            throw ProviderException.MalformedResponse(sanitizeProviderError(e.message.orEmpty(), secrets))
+        }
+
+    private fun parseChunk(data: String, secrets: List<String>): JsonObject {
         val chunk = try {
             wireJson.parseToJsonElement(data).jsonObject
         } catch (e: SerializationException) {
-            throw ProviderException.MalformedResponse("Could not parse response chunk: ${data.take(ERROR_PREVIEW_CHARS)}")
+            throw ProviderException.MalformedResponse(sanitizeProviderError("Could not parse response chunk: ${data.take(ERROR_PREVIEW_CHARS)}", secrets))
         } catch (e: IllegalArgumentException) {
-            throw ProviderException.MalformedResponse("Response chunk is not a JSON object: ${data.take(ERROR_PREVIEW_CHARS)}")
+            throw ProviderException.MalformedResponse(sanitizeProviderError("Response chunk is not a JSON object: ${data.take(ERROR_PREVIEW_CHARS)}", secrets))
         }
-        chunk["error"]?.let { throw ProviderException.Http(code = 0, message = errorMessageOf(chunk.toString())) }
+        chunk["error"]?.let { throw ProviderException.Http(code = 0, message = sanitizeProviderError(errorMessageOf(chunk.toString()), secrets)) }
         return chunk
     }
 
-    private fun httpError(response: Response): ProviderException.Http {
+    private fun httpError(response: Response, secrets: List<String>): ProviderException.Http {
         val body = response.body.string()
-        return ProviderException.Http(response.code, "HTTP ${response.code}: ${errorMessageOf(body)}")
+        return ProviderException.Http(response.code, sanitizeProviderError("HTTP ${response.code}: ${errorMessageOf(body)}", secrets))
     }
 
     private fun errorMessageOf(body: String): String {

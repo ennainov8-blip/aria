@@ -36,7 +36,7 @@ class ModelCatalogClient(
             httpClients.current().newCall(request).execute().use { response ->
                 val body = response.body.string()
                 if (!response.isSuccessful) {
-                    throw ProviderException.Http(response.code, "HTTP ${response.code}: ${body.take(ERROR_PREVIEW_CHARS)}")
+                    throw ProviderException.Http(response.code, sanitizeProviderError("HTTP ${response.code}: ${body.take(ERROR_PREVIEW_CHARS)}", listOf(authorized.apiKey, authorized.chatGptAuth?.accessToken.orEmpty())))
                 }
                 ModelInfoParser.parseList(json.parseToJsonElement(body), withDetails)
             }

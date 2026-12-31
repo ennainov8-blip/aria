@@ -10,7 +10,7 @@ import okhttp3.Request
 
 class ProviderEndpoint(private val provider: ProviderProfile) {
     private val base: HttpUrl = normalizeBase(provider.baseUrl)
-        ?: throw ProviderException.InvalidConfiguration("Invalid provider address: ${provider.baseUrl}")
+        ?: throw ProviderException.InvalidConfiguration(sanitizeProviderError("Invalid provider address: ${provider.baseUrl}", listOf(provider.apiKey)))
 
     fun url(path: String): HttpUrl = base.newBuilder().addPathSegments(path).build()
 

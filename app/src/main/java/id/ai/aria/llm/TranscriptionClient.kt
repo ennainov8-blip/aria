@@ -43,7 +43,7 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
             .addFormDataPart("file", audio.name, audio.asRequestBody(mimeType.toMediaType()))
             .build()
         val request = ProviderEndpoint(provider).authorizedRequest(TRANSCRIPTIONS_PATH).post(body).build()
-        return textOf(httpClients.current().fetchText(request))
+        return textOf(httpClients.current().fetchText(request), provider.apiKey)
     }
 
     private suspend fun elevenLabs(provider: ProviderProfile, model: String, language: String, audio: File, mimeType: String): String {
@@ -56,7 +56,7 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
             .addFormDataPart("file", audio.name, audio.asRequestBody(mimeType.toMediaType()))
             .build()
         val request = ProviderEndpoint(provider).authorizedRequest(ELEVENLABS_TRANSCRIPTIONS_PATH).post(body).build()
-        return textOf(httpClients.current().fetchText(request))
+        return textOf(httpClients.current().fetchText(request), provider.apiKey)
     }
 
     private suspend fun deepSeek(provider: ProviderProfile, audio: File, mimeType: String): String {
@@ -65,7 +65,7 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
             .addFormDataPart("file", audio.name, audio.asRequestBody(mimeType.toMediaType()))
             .build()
         val request = ProviderEndpoint(provider).authorizedRequest(DEEPSEEK_TRANSCRIPTIONS_PATH).post(body).build()
-        return textOf(httpClients.current().fetchText(request))
+        return textOf(httpClients.current().fetchText(request), provider.apiKey)
     }
 
     private suspend fun gemini(provider: ProviderProfile, model: String, language: String, audio: File, mimeType: String): String {
@@ -90,9 +90,9 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
         return GEMINI_PROMPT + hint
     }
 
-    private fun textOf(raw: String): String {
+    private fun textOf(raw: String, apiKey: String): String {
         val parsed = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull()
-            ?: throw ProviderException.MalformedResponse("Transcription server returned non-JSON: ${raw.take(ERROR_PREVIEW_CHARS)}")
+            ?: throw ProviderException.MalformedResponse(sanitizeProviderError("Transcription server returned non-JSON: ${raw.take(ERROR_PREVIEW_CHARS)}", listOf(apiKey)))
         return (parsed["text"] as? JsonPrimitive)?.contentOrNull?.trim()
             ?: throw ProviderException.MalformedResponse("Transcription response has no text field")
     }

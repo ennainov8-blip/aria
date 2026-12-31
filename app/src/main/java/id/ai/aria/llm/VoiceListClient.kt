@@ -56,7 +56,7 @@ class VoiceListClient(private val httpClients: HttpClientProvider) {
         val request = ProviderEndpoint(provider).authorizedRequest(ELEVENLABS_VOICES_PATH).get().build()
         return withNetworkErrors {
             httpClients.current().newCall(request).executeCancellable { response ->
-                if (!response.isSuccessful) throw httpFailure(response.code, response.peekBody(ERROR_PREVIEW_BYTES).string())
+                if (!response.isSuccessful) throw httpFailure(response.code, response.peekBody(ERROR_PREVIEW_BYTES).string(), provider.apiKey)
                 readElevenLabs(response.body.byteStream())
             }
         }
@@ -72,7 +72,7 @@ class VoiceListClient(private val httpClients: HttpClientProvider) {
             val request = endpoint.authorizedRequest(url).get().build()
             val page = withNetworkErrors {
                 httpClients.current().newCall(request).executeCancellable { response ->
-                    if (!response.isSuccessful) throw httpFailure(response.code, response.peekBody(ERROR_PREVIEW_BYTES).string())
+                    if (!response.isSuccessful) throw httpFailure(response.code, response.peekBody(ERROR_PREVIEW_BYTES).string(), provider.apiKey)
                     readGemini(response.body.string())
                 }
             }
@@ -162,7 +162,8 @@ class VoiceListClient(private val httpClients: HttpClientProvider) {
         throw ProviderException.Network(e)
     }
 
-    private fun httpFailure(code: Int, excerpt: String) = ProviderException.Http(code, "HTTP $code: $excerpt")
+    private fun httpFailure(code: Int, excerpt: String, apiKey: String) =
+        ProviderException.Http(code, sanitizeProviderError("HTTP $code: $excerpt", listOf(apiKey)))
 
     private companion object {
         const val ELEVENLABS_VOICES_PATH = "voices"
