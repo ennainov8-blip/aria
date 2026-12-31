@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/header.svg" alt="Aria" width="360">
+  <img src="docs/header-aria.svg" alt="Aria" width="360">
 </h1>
 
 <p align="center">
