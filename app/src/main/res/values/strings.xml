@@ -1189,6 +1189,8 @@
     <string name="document_copied">Text copied</string>
     <string name="document_unreadable">Couldn\'t read this file</string>
     <string name="document_truncated">The file is long, only the beginning is shown</string>
+    <string name="html_preview_expand">Open %1$s full screen</string>
+    <string name="html_preview_no_app">No app can open this link</string>
     <string name="reference_path_copied">Path copied</string>
     <string name="reference_title_copied">Chat title copied</string>
     <string name="reference_chat_missing">This chat no longer exists</string>

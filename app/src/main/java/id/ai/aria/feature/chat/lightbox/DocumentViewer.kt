@@ -66,9 +66,30 @@ object DocumentFormats {
     private val pageExtensions = setOf("html", "htm", "xhtml")
     private const val MAX_TEXT_BYTES = 2 * 1024 * 1024
 
+    // Inline chat previews stay small: a page this size renders instantly and
+    // keeps a WebView per visible card cheap. Bigger pages keep the file pill
+    // and open in the full-screen viewer, which reads up to MAX_TEXT_BYTES.
+    const val MAX_INLINE_PREVIEW_BYTES = 512 * 1024L
+
     fun isPage(name: String): Boolean = TextFormats.extension(name) in pageExtensions
 
     fun isViewable(file: ViewableFile): Boolean = isPage(file.name) || TextFormats.isText(file.mimeType, file.name)
+
+    fun shouldPreviewInline(name: String, sizeBytes: Long): Boolean =
+        isPage(name) && sizeBytes in 1..MAX_INLINE_PREVIEW_BYTES
+
+    /**
+     * Where a navigation from an inline preview goes. The preview itself is
+     * loaded with loadDataWithBaseURL, so only in-page anchors stay inside;
+     * web/mail/phone links leave to another app and every other scheme
+     * (file:, content:, javascript:, intent:) is refused.
+     */
+    fun inlineNavigation(url: String): InlineNavigation = when {
+        url.startsWith("about:blank") || url.startsWith("data:") -> InlineNavigation.STAY
+        url.startsWith("https://") || url.startsWith("http://") ||
+            url.startsWith("mailto:") || url.startsWith("tel:") -> InlineNavigation.OPEN_EXTERNAL
+        else -> InlineNavigation.BLOCK
+    }
 
     internal fun readText(file: ViewableFile): DocumentText {
         val size = file.file.length()
@@ -76,6 +97,8 @@ object DocumentFormats {
         return DocumentText(bytes.decodeToString(), size, truncated = size > MAX_TEXT_BYTES)
     }
 }
+
+enum class InlineNavigation { STAY, OPEN_EXTERNAL, BLOCK }
 
 internal class DocumentText(val text: String, val sizeBytes: Long, val truncated: Boolean) {
     val lines: List<String> by lazy { text.lines() }
@@ -183,9 +206,19 @@ internal fun DocumentViewer(document: ViewableFile, onDismiss: () -> Unit, onLea
     }
 }
 
+/**
+ * Renders a saved HTML page. Used full-screen by [DocumentViewer] and inline
+ * by the chat preview card. The WebView exists only while this is composed
+ * and is destroyed on release, so a LazyColumn row scrolling away frees it.
+ *
+ * With [onExternalUrl] set (inline card), navigations are policed by
+ * [DocumentFormats.inlineNavigation]: anchors stay, web/mail/phone links are
+ * handed out, other schemes are refused. Without it (full-screen viewer)
+ * links navigate inside the viewer as before.
+ */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun PageView(html: String) {
+internal fun PageView(html: String, modifier: Modifier = Modifier.fillMaxSize(), onExternalUrl: ((String) -> Unit)? = null) {
     AndroidView(
         factory = { context ->
             WebView(context).apply {
@@ -197,11 +230,30 @@ private fun PageView(html: String) {
                 settings.displayZoomControls = false
                 settings.loadWithOverviewMode = true
                 settings.useWideViewPort = true
+                // Let vertical drags chain to the chat list at the page edge
+                // instead of trapping the scroll inside the card.
+                isNestedScrollingEnabled = true
+                overScrollMode = android.view.View.OVER_SCROLL_NEVER
+                if (onExternalUrl != null) {
+                    webViewClient = object : android.webkit.WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            request: android.webkit.WebResourceRequest,
+                        ): Boolean = when (DocumentFormats.inlineNavigation(request.url.toString())) {
+                            InlineNavigation.STAY -> false
+                            InlineNavigation.OPEN_EXTERNAL -> {
+                                onExternalUrl(request.url.toString())
+                                true
+                            }
+                            InlineNavigation.BLOCK -> true
+                        }
+                    }
+                }
             }
         },
         update = { view -> if (view.tag != html) { view.tag = html; view.loadDataWithBaseURL(null, html, PAGE_MIME, PAGE_ENCODING, null) } },
         onRelease = WebView::destroy,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
     )
 }
 

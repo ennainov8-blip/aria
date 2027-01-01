@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import id.ai.aria.App
 import id.ai.aria.data.attachments.Attachment
+import id.ai.aria.feature.chat.lightbox.DocumentFormats
 import id.ai.aria.feature.chat.lightbox.rememberFileOpener
 import id.ai.aria.ui.media.MediaKind
 import id.ai.aria.ui.pictures.GroupLayout
@@ -35,7 +36,11 @@ fun MediaGallery(attachments: List<Attachment>, modifier: Modifier = Modifier) {
             val openInApp = rememberFileOpener()
             files.forEach { file ->
                 val kind = MediaKind.ofMimeType(file.mimeType, file.name)
-                if (kind != null) AttachmentMedia(file, kind) else FilePill(file, onClick = { openInApp(store.viewable(file)) })
+                when {
+                    kind != null -> AttachmentMedia(file, kind)
+                    DocumentFormats.shouldPreviewInline(file.name, file.sizeBytes) -> HtmlAttachmentPreview(file)
+                    else -> FilePill(file, onClick = { openInApp(store.viewable(file)) })
+                }
             }
         }
     }

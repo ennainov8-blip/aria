@@ -51,6 +51,7 @@ import com.composables.icons.materialsymbols.rounded.Stop_circle
 import com.composables.icons.materialsymbols.rounded.Volume_up
 import id.ai.aria.R
 import id.ai.aria.feature.chat.diagram.DiagramCard
+import id.ai.aria.feature.chat.lightbox.DocumentFormats
 import id.ai.aria.data.changes.ReplyChanges
 import id.ai.aria.data.settings.ChangesStyle
 import id.ai.aria.data.settings.TypingStyle
@@ -86,7 +87,11 @@ fun UserMessage(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (message.attachments.isNotEmpty()) AttachmentStrip(message.attachments)
+        val (previews, strip) = message.attachments.partition {
+            DocumentFormats.shouldPreviewInline(it.name, it.sizeBytes)
+        }
+        previews.forEach { HtmlAttachmentPreview(it) }
+        if (strip.isNotEmpty()) AttachmentStrip(strip)
         if (message.content.isNotEmpty() || message.versions != null) {
             Column(horizontalAlignment = Alignment.End) {
                 if (message.content.isNotEmpty()) {
