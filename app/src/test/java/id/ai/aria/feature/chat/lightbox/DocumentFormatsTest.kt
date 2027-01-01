@@ -34,4 +34,22 @@ class DocumentFormatsTest {
         assertEquals(InlineNavigation.BLOCK, DocumentFormats.inlineNavigation("javascript:alert(1)"))
         assertEquals(InlineNavigation.BLOCK, DocumentFormats.inlineNavigation("intent://scan#Intent;scheme=zxing;end"))
     }
+
+    @Test
+    fun `inline preview refuses automatic network requests`() {
+        assertTrue(DocumentFormats.blocksInlineRequest("https://cdn.example.com/lib.js"))
+        assertTrue(DocumentFormats.blocksInlineRequest("http://tracker.example.com/beacon"))
+        assertTrue(DocumentFormats.blocksInlineRequest("HTTPS://CDN.EXAMPLE.COM/lib.js"))
+        assertTrue(DocumentFormats.blocksInlineRequest("wss://socket.example.com/live"))
+        assertTrue(DocumentFormats.blocksInlineRequest("ws://socket.example.com/live"))
+        assertTrue(DocumentFormats.blocksInlineRequest("ftp://files.example.com/x"))
+    }
+
+    @Test
+    fun `inline preview keeps local content rendering`() {
+        assertFalse(DocumentFormats.blocksInlineRequest("data:image/png;base64,iVBORw0KGgo="))
+        assertFalse(DocumentFormats.blocksInlineRequest("data:text/css,body{color:red}"))
+        assertFalse(DocumentFormats.blocksInlineRequest("blob:about:blank/1234"))
+        assertFalse(DocumentFormats.blocksInlineRequest("about:blank"))
+    }
 }

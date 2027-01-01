@@ -84,6 +84,11 @@ fun HtmlAttachmentPreview(attachment: Attachment, modifier: Modifier = Modifier)
             PageView(
                 html = current.html,
                 modifier = Modifier.fillMaxSize(),
+                // The card goes live just by scrolling into view, so it
+                // gets no network: local JavaScript and data: assets work,
+                // CDN loads and beacons do not. The full-screen viewer
+                // behind the expand button keeps network access.
+                blockNetwork = true,
                 onExternalUrl = { url ->
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))

@@ -91,6 +91,21 @@ object DocumentFormats {
         else -> InlineNavigation.BLOCK
     }
 
+    /**
+     * Whether an automatic request from an inline preview must be refused.
+     * The card goes live just by scrolling into view, so nothing it loads on
+     * its own may reach the network: no CDN subresources, fetch/XHR, beacons
+     * or websockets. Inline content (data:, blob:, about:) still renders,
+     * and a link the user actually taps is a navigation, handled by
+     * [inlineNavigation], not a request refused here.
+     */
+    fun blocksInlineRequest(url: String): Boolean =
+        url.startsWith("https://", ignoreCase = true) ||
+            url.startsWith("http://", ignoreCase = true) ||
+            url.startsWith("wss://", ignoreCase = true) ||
+            url.startsWith("ws://", ignoreCase = true) ||
+            url.startsWith("ftp://", ignoreCase = true)
+
     internal fun readText(file: ViewableFile): DocumentText {
         val size = file.file.length()
         val bytes = file.file.inputStream().use { input -> input.readNBytes(MAX_TEXT_BYTES) }
@@ -215,16 +230,31 @@ internal fun DocumentViewer(document: ViewableFile, onDismiss: () -> Unit, onLea
  * [DocumentFormats.inlineNavigation]: anchors stay, web/mail/phone links are
  * handed out, other schemes are refused. Without it (full-screen viewer)
  * links navigate inside the viewer as before.
+ *
+ * With [blockNetwork] set (inline card only) the page may not reach the
+ * network on its own: the card goes live merely by scrolling into view, so
+ * automatic subresource loads and beacons are refused while local
+ * JavaScript and data: assets keep working. The full-screen viewer leaves
+ * it off, because opening it is a deliberate tap.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun PageView(html: String, modifier: Modifier = Modifier.fillMaxSize(), onExternalUrl: ((String) -> Unit)? = null) {
+internal fun PageView(
+    html: String,
+    modifier: Modifier = Modifier.fillMaxSize(),
+    onExternalUrl: ((String) -> Unit)? = null,
+    blockNetwork: Boolean = false,
+) {
     AndroidView(
         factory = { context ->
             WebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
+                if (blockNetwork) {
+                    settings.blockNetworkLoads = true
+                    settings.blockNetworkImage = true
+                }
                 settings.domStorageEnabled = true
                 settings.builtInZoomControls = true
                 settings.displayZoomControls = false
@@ -234,19 +264,42 @@ internal fun PageView(html: String, modifier: Modifier = Modifier.fillMaxSize(),
                 // instead of trapping the scroll inside the card.
                 isNestedScrollingEnabled = true
                 overScrollMode = android.view.View.OVER_SCROLL_NEVER
-                if (onExternalUrl != null) {
+                if (onExternalUrl != null || blockNetwork) {
                     webViewClient = object : android.webkit.WebViewClient() {
                         override fun shouldOverrideUrlLoading(
                             view: WebView,
                             request: android.webkit.WebResourceRequest,
-                        ): Boolean = when (DocumentFormats.inlineNavigation(request.url.toString())) {
-                            InlineNavigation.STAY -> false
-                            InlineNavigation.OPEN_EXTERNAL -> {
-                                onExternalUrl(request.url.toString())
-                                true
+                        ): Boolean {
+                            if (onExternalUrl == null) return false
+                            return when (DocumentFormats.inlineNavigation(request.url.toString())) {
+                                InlineNavigation.STAY -> false
+                                InlineNavigation.OPEN_EXTERNAL -> {
+                                    onExternalUrl(request.url.toString())
+                                    true
+                                }
+                                InlineNavigation.BLOCK -> true
                             }
-                            InlineNavigation.BLOCK -> true
                         }
+
+                        // Belt and braces beside blockNetworkLoads: refuse
+                        // every automatic network request with an empty
+                        // response, so fetch/beacon/subresource loads fail
+                        // locally instead of leaving the phone. Tapped
+                        // links never reach here; they are navigations,
+                        // handed out above.
+                        override fun shouldInterceptRequest(
+                            view: WebView,
+                            request: android.webkit.WebResourceRequest,
+                        ): android.webkit.WebResourceResponse? =
+                            if (blockNetwork && DocumentFormats.blocksInlineRequest(request.url.toString())) {
+                                android.webkit.WebResourceResponse(
+                                    "text/plain",
+                                    "utf-8",
+                                    java.io.ByteArrayInputStream(ByteArray(0)),
+                                )
+                            } else {
+                                null
+                            }
                     }
                 }
             }
